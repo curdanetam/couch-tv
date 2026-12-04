@@ -1460,7 +1460,7 @@
       pieces.push(E("div", "cw-t29", "white-space:nowrap;flex:none", [w.next ? "H " + nx.hi + "° L " + nx.lo + "°" : ""]));
     } else {
       pieces.push(ic(wxIcon(w.code, w.is_day), 34, rgba(sh.ink, 1), "solid"));
-      pieces.push(E("div", "cw-big", "white-space:nowrap;flex:none;font-size:46px", [w.temp + "°"]));
+      pieces.push(E("div", "", "white-space:nowrap;flex:none;font-size:34px;font-weight:700;letter-spacing:-.01em", [w.temp + "°"]));
       pieces.push(E("div", "", "white-space:nowrap;flex:none;font-size:26px;font-weight:600;color:var(--ink)", [wxWords(w.code)]));
       pieces.push(E("div", "", "white-space:nowrap;flex:none;font-size:26px", ["H " + w.hi + "° L " + w.lo + "°"]));
     }
