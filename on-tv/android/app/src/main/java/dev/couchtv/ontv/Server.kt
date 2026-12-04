@@ -284,6 +284,18 @@ class Server(private val ctx: Context, port: Int) : NanoWSD(port) {
             "GET /api/screenshot" -> if (!PlayRules.screenshots(BuildConfig.FLAVOR)) json(404, err("no screenshots in this version")) else newFixedLengthResponse(Response.Status.OK, "image/png", Tv.screenshot().inputStream(), -1).noStore()
             "GET /api/weather" -> json(200, ok(Weather.get() ?: throw ApiError(503, "No weather right now.")))
             // the web widgets' relay (WebData.kt): news feeds and share prices, by id only
+            "GET /api/brief" -> OwnBrief.get(q("date")).let {
+                newFixedLengthResponse(Status(it.status), "application/json", it.body).noStore()
+            }
+            "GET /api/brief/setup" -> json(200, ok().put("configured", OwnBrief.configured()))
+            "POST /api/brief/setup" -> { OwnBrief.configure(body(s)); json(200, ok().put("configured", true)) }
+            "DELETE /api/brief/setup" -> { OwnBrief.forget(); json(200, ok().put("configured", false)) }
+            "GET /api/design/own" -> json(200, ok().put("design", Store.ownDesign() ?: JSONObject.NULL))
+            "POST /api/design/own" -> {
+                val d = body(s).optJSONObject("design") ?: throw ApiError(400, "send {\"design\": {...}}")
+                Store.setOwnDesign(d); refreshHomeAfter(s); json(200, ok())
+            }
+            "DELETE /api/design/own" -> { Store.setOwnDesign(null); refreshHomeAfter(s); json(200, ok()) }
             "GET /api/webdata" -> {
                 val src = q("src") ?: ""; val id = q("id") ?: ""
                 val url = WebData.urlFor(src, id) ?: throw ApiError(400, "unknown source")

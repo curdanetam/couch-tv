@@ -85,6 +85,13 @@ object Store {
         .also { c -> inputs().takeIf { it.length() > 0 }?.let { c.put("home", JSONObject().put("inputs", it)) } }
         // the Google Play build has no Ask AI: the phone remote hides its Ask button (remote/src/App.jsx, askOn)
         .also { c -> if (!PlayRules.askAi(BuildConfig.FLAVOR)) c.put("ask", JSONObject().put("enabled", false).put("available", false)) }
+        .also { c -> ownDesign()?.let { c.put("design", it) } }
+
+    fun ownDesign(): JSONObject? = readJson("own-design.json") as? JSONObject
+
+    fun setOwnDesign(d: JSONObject?) {
+        if (d == null) File(dir, "own-design.json").delete() else writeJson("own-design.json", d)
+    }
 
     /** Pinned inputs: [{port, label, icon, id?}], set from /api/settings "inputs". */
     fun inputs(): JSONArray = str("inputs")?.let { runCatching { JSONArray(it) }.getOrNull() } ?: JSONArray()

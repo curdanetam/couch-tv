@@ -10,8 +10,11 @@ android {
         applicationId = "dev.couchtv.ontv"
         minSdk = 23          // Android 6.0. Wireless debugging pairing needs Android 11+ on the TV.
         targetSdk = 34
-        versionCode = 42
-        versionName = "0.13.29"
+        val ownBuild = (project.findProperty("ownBuild") as String?)?.toIntOrNull()?.takeIf { it in 1..99 }
+        versionCode = 42.let { if (ownBuild == null) it else it * 100 + ownBuild }
+        versionName = "0.13.29" + (ownBuild?.let { ".$it" } ?: "")
+        val updateRepo = (project.findProperty("updateRepo") as String? ?: "Seagey/couch-tv").trim()
+        buildConfigField("String", "UPDATE_REPO", "\"" + updateRepo.filter { it.isLetterOrDigit() || it in "/._-" } + "\"")
     }
     buildFeatures { buildConfig = true }
     // Test builds: when COUCHTV_KEYSTORE names a keystore (a debug-style key, alias androiddebugkey,
@@ -20,9 +23,9 @@ android {
     signingConfigs {
         if (fixedKey != null) create("fixed") {
             storeFile = fixedKey
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            storePassword = System.getenv("COUCHTV_KEYSTORE_PASSWORD") ?: "android"
+            keyAlias = System.getenv("COUCHTV_KEY_ALIAS") ?: "androiddebugkey"
+            keyPassword = System.getenv("COUCHTV_KEYSTORE_PASSWORD") ?: "android"
         }
     }
     buildTypes {
