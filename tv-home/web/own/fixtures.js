@@ -120,10 +120,11 @@
       if (!c || !upcoming(c, now)) return null;
       var teams = teamsOf(c);
       if (teams.length < 2 || teams.some(isRealMadrid)) return null;
-      if (!teams.every(function (t) { return BIG_CLUBS.indexOf(t.displayName) >= 0; })) return null;
+      var big = teams.filter(function (t) { return BIG_CLUBS.indexOf(t.displayName) >= 0; }).length;
+      if (!big) return null;
       var slug = String(ev.season && ev.season.slug || "");
       var knockout = !!slug && slug !== "league-phase" && !/qualif/.test(slug);
-      return matchCard(ev, c, "ucl-" + ev.id, 1, knockout ? 0 : 1, LEAGUES["uefa.champions"]);
+      return matchCard(ev, c, "ucl-" + ev.id, 1, (knockout ? 0 : 2) + (big === 2 ? 0 : 1), LEAGUES["uefa.champions"]);
     }).filter(Boolean).sort(byRank).slice(0, MAX_UCL);
   }
 
