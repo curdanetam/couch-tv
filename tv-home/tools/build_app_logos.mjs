@@ -27,23 +27,30 @@ const L = {
 // ink density (share of the logo's box that is drawn, measured by painting each path: coord/mockups-1128/L3/dens.mjs); the card sizes a logo
 // by its ink (area), so a heavy wordmark (Stan) and a thin one (Disney+) look the same weight
 const DENS = {"appletv":0.42,"binge":0.72,"crunchyroll":0.56,"dazn":0.41,"disney":0.17,"foxtel":0.51,"netflix":0.82,"now":0.66,"paramount":0.68,"prime":0.28,"raiplay":0.46,"spotify":0.64,"stan":0.62,"stremio":0.49,"twitch":0.44,"vtmgo":0.59,"youtube":0.89};
-const out = {};
-for (const id of Object.keys(L).sort()) {
-  const [file, prec, keep, colour] = L[id];
-  const svg = optimize(fs.readFileSync(path.join(SRC, file + ".svg"), "utf8"), { floatPrecision: prec,
-    plugins: [{ name: "preset-default", params: { overrides: { removeViewBox: false } } }, "convertStyleToAttrs", "removeDimensions"] }).data;
-  let paths = [];
+function drawn(file, prec, flat) {
+  const svg = optimize(fs.readFileSync(path.join(SRC, file + ".svg"), "utf8"), { floatPrecision: prec, multipass: !!flat,
+    plugins: (flat ? [{ name: "removeAttrs", params: { attrs: "class" } }] : []).concat([{ name: "preset-default", params: { overrides: { removeViewBox: false } } }, "convertStyleToAttrs", "removeDimensions"]) }).data;
+  const paths = [];
   svg.replace(/<path\b([^>]*)>/g, function (m, a) {
     var d = (a.match(/\bd="([^"]*)"/) || [])[1], fill = (a.match(/\bfill="([^"]*)"/) || [])[1];
     if (d && fill !== "none") paths.push(d);
     return m;
   });
-  if (keep) paths = keep.map((i) => paths[i]);
-  // one <path> each: a path starting with a relative "m" would otherwise move from the end of the one before it
+  return paths;
+}
+function boxOf(paths, prec) {
   const bs = paths.map((p) => bbox(p));
   const x0 = Math.min(...bs.map((b) => b[0])), y0 = Math.min(...bs.map((b) => b[1])), x1 = Math.max(...bs.map((b) => b[2])), y1 = Math.max(...bs.map((b) => b[3]));
   const r = (n) => String(+n.toFixed(prec + 1));
-  out[id] = { vb: [r(x0), r(y0), r(x1 - x0), r(y1 - y0)].join(" "), c: colour, k: DENS[id], d: paths };
+  return [r(x0), r(y0), r(x1 - x0), r(y1 - y0)].join(" ");
+}
+const out = {};
+for (const id of Object.keys(L).sort()) {
+  const [file, prec, keep, colour] = L[id];
+  let paths = drawn(file, prec);
+  if (keep) paths = keep.map((i) => paths[i]);
+  // one <path> each: a path starting with a relative "m" would otherwise move from the end of the one before it
+  out[id] = { vb: boxOf(paths, prec), c: colour, k: DENS[id], d: paths };
   if (WORD.has(id)) out[id].w = 1;
 }
 const js = "// Small vector logos for the Keep watching / Now playing cards (made by tv-home/tools/build_app_logos.mjs; sources and\n" +
@@ -58,3 +65,18 @@ const js = "// Small vector logos for the Keep watching / Now playing cards (mad
 fs.writeFileSync(OUT, js);
 console.log(Object.keys(out).length + " logos, " + js.length + " bytes");
 for (const id in out) console.log(id.padEnd(12), out[id].vb.padEnd(26), out[id].d.join('').length);
+
+const DOCK = { espn: ["wm-espn", 1], max: ["wm-hbomax", 1], netflix: ["wm-netflix-word", 1], youtube: ["wm-youtube-word", 1] };
+const DOCK_OUT = path.join(HERE, "../web/app-logos/dock-logos.js");
+const dock = {};
+for (const id of Object.keys(DOCK).sort()) {
+  const [file, prec] = DOCK[id];
+  const paths = drawn(file, prec, true);
+  dock[id] = { vb: boxOf(paths, prec), d: paths };
+}
+const dockJs = "(function (root) {\n  var L = " + JSON.stringify(dock) + ";\n" +
+  "  root.DOCK_LOGOS = { logos: L, has: function (id) { return Object.prototype.hasOwnProperty.call(L, id); } };\n" +
+  "  if (typeof module !== \"undefined\" && module.exports) module.exports = root.DOCK_LOGOS;\n})(typeof window !== \"undefined\" ? window : this);\n";
+fs.writeFileSync(DOCK_OUT, dockJs);
+console.log(Object.keys(dock).length + " dock logos, " + dockJs.length + " bytes");
+for (const id in dock) console.log(id.padEnd(12), dock[id].vb.padEnd(26), dock[id].d.length + " paths");

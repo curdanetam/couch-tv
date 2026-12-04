@@ -184,62 +184,54 @@
     return { big: timeOf(card), small: card.label };
   }
 
-  function teamNode(side) {
-    var col = el("div", "display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0");
-    var box = el("div", "width:60px;height:60px;flex:none;display:flex;align-items:center;justify-content:center");
+  var TEXT = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0";
+
+  function crestNode(side) {
+    var box = el("div", "width:36px;height:36px;flex:none;display:flex;align-items:center;justify-content:center");
     if (side.crest) {
       var img = document.createElement("img");
       img.src = side.crest;
       img.alt = "";
-      img.style.cssText = "width:60px;height:60px;object-fit:contain";
+      img.style.cssText = "width:36px;height:36px;object-fit:contain";
       box.appendChild(img);
     }
-    col.appendChild(box);
-    col.appendChild(el("span", "color:#ffffff;font-size:23px;line-height:28px;font-weight:600;white-space:nowrap;max-width:100%", side.name));
-    return col;
+    return box;
   }
 
-  function cardNode(card, w) {
-    var box = el("div", "flex:none;width:" + w + "px;height:100%;box-sizing:border-box;border-radius:20px;padding:14px 16px;display:grid;grid-template-columns:1fr auto 1fr;column-gap:12px;grid-template-rows:30px 1fr;" +
-      "background:rgba(14,14,20,0.66);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.16),0 16px 40px rgba(0,0,0,0.3);overflow:hidden");
-    var top = el("div", "grid-column:1 / -1;display:flex;justify-content:space-between;gap:12px;font-size:23px;line-height:30px;font-weight:600;color:" + SUB + ";white-space:nowrap");
-    top.appendChild(el("span", "", card.league));
-    top.appendChild(el("span", "", card.channel));
-    box.appendChild(top);
+  function rowCells(card, n) {
+    var at = "grid-row:" + n + ";position:relative;min-width:0;display:flex;align-items:center;";
     var mid = middleOf(card);
-    box.appendChild(teamNode(card.home));
-    var centre = el("div", "display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:6px");
-    centre.appendChild(el("span", "color:#ffffff;font-size:28px;line-height:36px;font-weight:700;white-space:nowrap", mid.big));
-    centre.appendChild(el("span", "color:" + (card.live ? "#ff8a80" : SUB) + ";font-size:23px;font-weight:" + (card.live ? 700 : 500) + ";white-space:nowrap", mid.small));
-    box.appendChild(centre);
-    box.appendChild(teamNode(card.away));
-    return box;
+    var back = el("div", "grid-row:" + n + ";grid-column:1 / -1;border-radius:14px;background:rgba(14,14,20,0.62);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.14),0 10px 26px rgba(0,0,0,0.28)");
+    var league = el("div", at + "grid-column:1;padding:0 8px 0 18px");
+    league.appendChild(el("span", TEXT + ";color:" + SUB + ";font-size:23px;font-weight:600", card.league));
+    var home = el("div", at + "grid-column:2;justify-content:flex-end;gap:10px");
+    home.appendChild(el("span", TEXT + ";color:#ffffff;font-size:24px;font-weight:600", card.home.name));
+    home.appendChild(crestNode(card.home));
+    var centre = el("div", at + "grid-column:3;justify-content:center;gap:8px;white-space:nowrap;padding:0 12px");
+    centre.appendChild(el("span", "color:#ffffff;font-size:26px;font-weight:700", mid.big));
+    centre.appendChild(el("span", "color:" + (card.live ? "#ff8a80" : SUB) + ";font-size:22px;font-weight:" + (card.live ? 700 : 500), mid.small));
+    var away = el("div", at + "grid-column:4;gap:10px");
+    away.appendChild(crestNode(card.away));
+    away.appendChild(el("span", TEXT + ";color:#ffffff;font-size:24px;font-weight:600", card.away.name));
+    var channel = el("div", at + "grid-column:5;justify-content:flex-end;max-width:210px;box-sizing:border-box;padding:0 18px 0 10px");
+    channel.appendChild(el("span", TEXT + ";color:" + SUB + ";font-size:23px;font-weight:600", card.channel));
+    return [back, league, home, centre, away, channel];
   }
 
   function render(root_, o, b, env) {
     var CD = root.CouchDay;
     var node = CD.mount(root_, "cd-fixtures");
-    node.style.cssText = "box-sizing:border-box;width:100%;height:100%;padding:0;display:flex;flex-direction:column;overflow:hidden;text-align:left";
+    node.style.cssText = "box-sizing:border-box;width:100%;height:100%;padding:0;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;text-align:left";
     var view = env.demo ? { evening: false, date: CD.ymdOf(new Date()) } : CD.view();
-    node.appendChild(el("div", "color:" + SUB + ";font-size:24px;line-height:30px;font-weight:500;flex:none;margin-bottom:8px;text-shadow:0 2px 18px rgba(0,0,0,.42)", "Coming up"));
-    var strip = el("div", "flex:1 1 auto;min-height:0;display:flex;gap:16px;overflow:hidden");
-    node.appendChild(strip);
-    if (env.demo) {
-      strip.appendChild(el("div", "color:" + SUB + ";font-size:26px", "Sample fixtures"));
-      return;
-    }
+    var note = function (t) { node.appendChild(el("div", "flex:none;color:" + SUB + ";font-size:24px;line-height:44px;text-shadow:0 2px 18px rgba(0,0,0,.42)", t)); };
+    if (env.demo) return note("Sample fixtures");
     load(view.date);
-    if (!state.at) {
-      strip.appendChild(el("div", "color:" + SUB + ";font-size:26px", "Getting the fixtures"));
-      return;
-    }
+    if (!state.at) return note("Getting the fixtures");
     var cards = cardsFor(view);
-    if (!cards.length) {
-      strip.appendChild(el("div", "color:" + SUB + ";font-size:26px", view.evening ? "No fixtures tomorrow" : "No fixtures coming up"));
-      return;
-    }
-    var w = Math.floor((strip.clientWidth - 16 * (MAX_CARDS - 1)) / MAX_CARDS) || 440;
-    cards.forEach(function (c) { strip.appendChild(cardNode(c, w)); });
+    if (!cards.length) return note(view.evening ? "No fixtures tomorrow" : "No fixtures coming up");
+    var grid = el("div", "flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;grid-auto-rows:44px;row-gap:8px");
+    cards.forEach(function (c, i) { rowCells(c, i + 1).forEach(function (x) { grid.appendChild(x); }); });
+    node.appendChild(grid);
   }
 
   if (root.CouchWidgets) root.CouchWidgets.define("fixtures", function (rootEl, o, b, env) {

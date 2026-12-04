@@ -61,3 +61,17 @@ logo of DPG Media, from Wikimedia Commons. Changed: one colour, cut to the logo.
 
 An app with no logo here keeps its square picture exactly as before. A designer or owner who holds an official
 brand-kit SVG for one of these can add it to `app-logos-src` and the table in `build_app_logos.mjs`.
+
+## The app row's full logos (`dock-logos.js`, 4 apps)
+
+The home's app row draws each app's full logo on its own colour. Where the card logo above is only a symbol (Netflix's
+N, YouTube's play button) or there is none (HBO Max, ESPN), the row uses the full logo below. `build_app_logos.mjs`
+makes `dock-logos.js` from these files the same way (one path per drawn shape, cut tight), keeping YouTube's shapes
+apart so the row can paint the play button red. Checked 4 Dec 2026, all from Wikimedia Commons.
+
+| Catalogue id | Commons file | Uploader | Licence tag |
+|---|---|---|---|
+| netflix | File:Netflix 2015 logo.svg | Vistadan | Public domain (trademarked) |
+| youtube | File:YouTube Logo 2017.svg | (renamed user) | Public domain (trademarked) |
+| max | File:HBO Max 2025.svg | Yayan550 | Public domain (trademarked) |
+| espn | File:ESPN wordmark.svg | JC713 | Public domain (trademarked) |

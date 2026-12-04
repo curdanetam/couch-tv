@@ -5,6 +5,7 @@
   var INK = "#ffffff";
   var SUB = "rgba(255,255,255,0.8)";
   var DASH = "–";
+  var HUG_MIN = 280;
   var SPARKLE = "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594zM20 2v4m2-2h-4";
   var NS = "http://www.w3.org/2000/svg";
 
@@ -81,11 +82,28 @@
       lh -= 2;
       rows.forEach(function (r) { r.style.lineHeight = lh + "px"; });
     }
+    if (!overflows(node)) return;
+    var line = parseFloat(summary.style.lineHeight) || 38;
+    var spare = node.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(node).paddingBottom) || 0) - node.lastElementChild.getBoundingClientRect().bottom;
+    var lines = Math.max(3, Math.floor((summary.getBoundingClientRect().height + spare) / line));
+    summary.style.cssText += ";display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:" + lines + ";overflow:hidden;max-height:" + lines * line + "px";
+    var more = null, hidden = 0;
+    while (overflows(node) && rows.length) {
+      var gone = rows.pop();
+      gone.parentNode.removeChild(gone);
+      hidden += 1;
+      if (!more) {
+        more = el("div", "color:" + SUB + ";font-size:24px;line-height:" + lh + "px;font-weight:500;padding-left:38px");
+        node.lastElementChild.appendChild(more);
+      }
+      more.textContent = "+" + hidden + " more";
+    }
   }
 
   function render(root_, o, b, env) {
     var CD = root.CouchDay, v = viewOf(env);
     root_.style.padding = "0";
+    root_.style.height = b.h + "px";
     var node = CD.mount(root_, "cd-brief");
     node.style.cssText = "box-sizing:border-box;width:100%;height:100%;padding:26px 32px 24px;display:flex;flex-direction:column;overflow:hidden;text-align:left";
     node.appendChild(head(v));
@@ -102,6 +120,7 @@
     if (!todos.length) node.appendChild(el("div", "color:" + SUB + ";font-size:24px;margin-top:10px", missing ? "" : "Nothing open"));
     else node.appendChild(todoRows(todos));
     fit(node, summary);
+    CD.hug(root_, node, b, HUG_MIN);
   }
 
   if (root.CouchWidgets) root.CouchWidgets.define("brief", function (rootEl, o, b, env) {

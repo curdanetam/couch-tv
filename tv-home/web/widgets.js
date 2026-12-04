@@ -169,6 +169,10 @@
       });
     }
     else { out = have.map(function (a) { return a.package; }); keys = out.slice(); }
+    if (o.kind === "dock") {
+      keys = keys.filter(function (k, i) { return String(out[i]).indexOf("missing:") !== 0; });
+      out = out.filter(function (p) { return String(p).indexOf("missing:") !== 0; });
+    }
     out = out.slice(0, max || 16); out.keys = keys.slice(0, max || 16);
     return out;
   }
@@ -1783,6 +1787,8 @@
       E("div", "cw-row", "flex:none;align-items:stretch", list.slice(0, n).map(function (s, i) {
         var t = E("div", "cw-kwtile", "position:relative;flex:none;overflow:hidden;width:" + px(tw) + ";height:" + px(th) + ";border-radius:20px;" + (i ? "margin-left:" + px(gap) + ";" : "") +
           "background:" + (s.art ? cssImg(s.art) + " center/cover," : "") + TILE_ART[i % TILE_ART.length] + ";box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14),0 16px 40px rgba(0,0,0,.3)", [
+          E("span", "", "position:absolute;left:0;right:0;top:0;height:42%;background:linear-gradient(to bottom,rgba(0,0,0,.6),rgba(0,0,0,0))"),
+          E("span", "", "position:absolute;left:0;right:0;bottom:0;height:64%;background:linear-gradient(to top,rgba(0,0,0,.88) 0%,rgba(0,0,0,.62) 45%,rgba(0,0,0,0) 100%)"),
           s.app ? E("span", "", "position:absolute;left:18px;top:14px;font-size:23px;color:rgba(255,255,255,.88);" + shade, [appName(s.app, env)]) : null,
           E("span", "", "position:absolute;left:16px;right:12px;bottom:" + (s.progress ? 28 : 16) + "px;font-size:26px;line-height:30px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" + shade, [s.title]),
           s.progress ? E("span", "", "position:absolute;left:18px;right:18px;bottom:14px;height:6px;border-radius:3px;background:rgba(255,255,255,.28)", [E("i", "", "display:block;height:100%;border-radius:3px;background:#fff;width:" + Math.round(s.progress * 100) + "%")]) : null]);
@@ -1968,27 +1974,26 @@
     add(root, [label, appGrid(list, inner, cols, env, top, setting(o, env, "names") === true)]);
     root.setAttribute("data-detail", "folder");
   };
-  var BANNER = { youtube: ["#fff", "#ff0000", "YouTube", "#0f0f0f"], netflix: ["#000", "#e50914", "NETFLIX"], disney: ["linear-gradient(135deg,#0a1b4d,#0b5a8c)", "#fff"], prime: ["#00050d", "#fff"],
-    appletv: ["#000", "#fff"], max: ["linear-gradient(135deg,#002be7,#0b0b8a)", "#fff", "max"], espn: ["#0d0d0d", "#e4002b", "ESPN"], f1tv: ["#e10600", "#fff", "F1 TV"] };
+  var BANNER = { youtube: ["#0f0f0f", "#fff", ["#ff0000"]], netflix: ["#000", "#e50914", null, 0.92], disney: ["linear-gradient(135deg,#0a1b4d,#0b5a8c)", "#fff", null, 1.2], prime: ["#00050d", "#fff"],
+    appletv: ["#000", "#fff", null, 0.88], max: ["linear-gradient(135deg,#1b2140,#05060d)", "#fff"], espn: ["#0d0d0d", "#e4002b", null, 0.95] };
+  function bannerLogo(id) {
+    if (window.DOCK_LOGOS && window.DOCK_LOGOS.has(id)) return window.DOCK_LOGOS.logos[id];
+    return window.APP_LOGOS && window.APP_LOGOS.has(id) ? window.APP_LOGOS.logos[id] : null;
+  }
   function bannerNode(pkg, w, hgt, env) {
-    var key = String(pkg).replace(/^missing:/, ""), c = catApp(key) || (cat() && cat().idOf(key) ? catApp(cat().idOf(key)) : null), id = c && c.id ? c.id : key, look = BANNER[id] || [c && /^#[0-9a-f]{6}$/i.test(c.colour) ? c.colour : "#222", "#fff"];
-    var L = window.APP_LOGOS && window.APP_LOGOS.has(id) ? window.APP_LOGOS.logos[id] : null, face = [];
-    var v = L ? L.vb.split(" ") : null, r = v ? +v[2] / +v[3] : 0, word = look[2];
-    if (L && !(word && r < 1.6)) {
-      var lh = Math.min(hgt * 0.46, w * 0.72 / r);
-      face.push(svg(L.vb, Math.round(lh * r), Math.round(lh), L.d.map(function (d) { return S("path", { d: d, fill: look[1] }); })));
-    } else {
-      if (L && look[3]) face.push(svg(L.vb, Math.round(hgt * 0.4 * r), Math.round(hgt * 0.4), L.d.map(function (d) { return S("path", { d: d, fill: look[1] }); }), "margin-right:8px"));
-      face.push(E("span", "", "font-size:" + px(Math.min(hgt * (word && word.length <= 4 ? 0.46 : 0.38), (w - 24 - (L && look[3] ? hgt * 0.4 * r + 8 : 0)) / Math.max(3, (word || "").length * 0.6))) + ";font-weight:800;letter-spacing:" + (word === "NETFLIX" ? ".04em" : "-.02em") + ";white-space:nowrap;font-style:" + (id === "espn" || id === "f1tv" ? "italic" : "normal") + ";color:" + (look[3] || look[1]), [word || appName(key, env)]));
-    }
-    var n = E("div", "cw-app cw-banner", "width:" + px(w) + ";height:" + px(hgt) + ";border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;background:" + look[0] + ";box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12),0 10px 26px rgba(0,0,0,.35)", face);
-    if (key !== pkg) { n.style.opacity = "0.42"; return stop(n, "missing", key, appName(key, env)); }
-    return stop(n, "app", pkg, appName(pkg, env));
+    var c = catApp(pkg) || (cat() && cat().idOf(pkg) ? catApp(cat().idOf(pkg)) : null), id = c && c.id ? c.id : pkg, look = BANNER[id] || [c && /^#[0-9a-f]{6}$/i.test(c.colour) ? c.colour : "#222", "#fff"];
+    var L = bannerLogo(id), name = appName(pkg, env), face;
+    if (L) {
+      var v = L.vb.split(" "), r = +v[2] / +v[3], k = look[3] || 1, lh = Math.min(hgt * 0.46 * k, w * 0.64 * k / r);
+      face = svg(L.vb, Math.round(lh * r), Math.round(lh), L.d.map(function (d, i) { return S("path", { d: d, fill: (look[2] || [])[i] || look[1] }); }));
+    } else face = E("span", "", "font-size:" + px(Math.min(hgt * 0.34, (w - 32) / Math.max(4, name.length * 0.6))) + ";font-weight:800;letter-spacing:-.01em;white-space:nowrap;color:" + look[1], [name]);
+    var n = E("div", "cw-app cw-banner", "width:" + px(w) + ";height:" + px(hgt) + ";border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;background:" + look[0] + ";box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12),0 10px 26px rgba(0,0,0,.35)", [face]);
+    return stop(n, "app", pkg, name);
   }
   function bannerDock(root, list, b, env) {
-    var hgt = Math.min(78, b.h), w = Math.round(hgt * 176 / 78), gap = 16, room = Math.max(1, Math.floor((b.w + gap) / (w + gap)));
+    var hgt = Math.min(78, b.h), w = Math.round(hgt * 176 / 78), gap = 20, room = Math.max(1, Math.floor((b.w + gap) / (w + gap)));
     root.style.padding = "0";
-    add(root, E("div", "cw-row", "height:100%;align-items:center;justify-content:flex-start", list.slice(0, room).map(function (p, i) { var n = bannerNode(p, w, hgt, env); if (i) n.style.marginLeft = px(gap); return n; })));
+    add(root, E("div", "cw-row", "width:100%;height:100%;align-items:center;justify-content:center", list.slice(0, room).map(function (p, i) { var n = bannerNode(p, w, hgt, env); if (i) n.style.marginLeft = px(gap); return n; })));
   }
   R.dock = function (root, o, b, env) {
     var q = op(o), list = appsFor(o, env, 12), named = (q.apps || []).length > 0;

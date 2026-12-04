@@ -6,6 +6,7 @@
   var NEAR_INK = "rgba(255,255,255,0.94)";
   var SUB = "rgba(255,255,255,0.8)";
   var FREE_GAP = 45;
+  var HUG_MIN = 280;
 
   function el(tag, css, text) {
     var n = document.createElement(tag);
@@ -78,6 +79,11 @@
   }
 
   function render(root_, o, b, env) {
+    root_.style.height = b.h + "px";
+    root.CouchDay.hug(root_, draw(root_, b, env), b, HUG_MIN);
+  }
+
+  function draw(root_, b, env) {
     var CD = root.CouchDay, v = viewOf(env);
     root_.style.padding = "0";
     var node = CD.mount(root_, "cd-day");
@@ -92,11 +98,11 @@
     node.appendChild(list);
     if (v.missing && !v.loaded) {
       list.appendChild(el("div", "color:" + SUB + ";font-size:25px;line-height:1.35;margin-top:14px", "Tomorrow's plan arrives at 8 PM"));
-      return;
+      return node;
     }
     if (!day.length) {
       list.appendChild(el("div", "color:" + SUB + ";font-size:25px;margin-top:14px", v.evening ? "Nothing scheduled for tomorrow" : "Nothing scheduled today"));
-      return;
+      return node;
     }
     var entries = entriesFor(day, nextIndex(day, v.evening, new Date()));
     entries.forEach(function (x) { list.appendChild(x.el); });
@@ -116,6 +122,7 @@
         if (!more.parentNode) list.appendChild(more);
       } while (!fits() && entries.length);
     }
+    return node;
   }
 
   if (root.CouchWidgets) root.CouchWidgets.define("dayplan", function (rootEl, o, b, env) {

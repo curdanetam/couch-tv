@@ -171,6 +171,39 @@
 
   var mounted = [];
 
+  var hugged = [];
+
+  function contentBottom(node) {
+    var last = node.lastElementChild;
+    while (last && last.lastElementChild && getComputedStyle(last).flexGrow !== "0") last = last.lastElementChild;
+    if (!last) return 0;
+    var pad = parseFloat(getComputedStyle(node).paddingBottom) || 0;
+    return last.getBoundingClientRect().bottom - node.getBoundingClientRect().top + pad;
+  }
+
+  function whenShown(root) {
+    if (root.__hugWait) return;
+    root.__hugWait = true;
+    var tries = 0;
+    (function wait() {
+      if (root.isConnected && root.offsetParent !== null) {
+        root.__hugWait = false;
+        if (root.__cdRender) root.__cdRender.apply(null, [root].concat(root.__cdArgs));
+      } else if (++tries < 200) setTimeout(wait, 50);
+      else root.__hugWait = false;
+    })();
+  }
+
+  function hug(root, node, b, min) {
+    if (!root.isConnected || root.offsetParent === null) return whenShown(root);
+    root.__hug = { need: Math.ceil(contentBottom(node)), min: min, max: b.h };
+    hugged = hugged.filter(function (x) { return x.isConnected; });
+    if (hugged.indexOf(root) < 0) hugged.push(root);
+    var shown = hugged.filter(function (x) { return x.offsetParent !== null; });
+    var need = Math.max.apply(null, shown.map(function (x) { return x.__hug.need; }).concat([0]));
+    shown.forEach(function (x) { x.style.height = Math.round(Math.min(x.__hug.max, Math.max(x.__hug.min, need))) + "px"; });
+  }
+
   function bind(root, render, args) {
     root.__cdRender = render;
     root.__cdArgs = args;
@@ -199,6 +232,7 @@
   root.CouchDay = {
     start: start,
     mount: mount,
+    hug: hug,
     bind: bind,
     refresh: refresh,
     view: view,
