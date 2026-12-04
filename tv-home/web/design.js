@@ -309,7 +309,7 @@
     put(out, "shade", SAN.pick(src.shade, ["glow", "panel"])); put(out, "case", SAN.pick(src.case, ["upper"]));
     put(out, "align", SAN.pick(src.align, ["left", "center", "right"]));
   }
-  var DATE_KEYS = ["short", "numeric", "weekday", "day_month", "full"];
+  var DATE_KEYS = ["short", "numeric", "weekday", "day_month", "full", "month_first"];
   var PANELS = ["glass", "solid", "none"];
   function sanPart(key, src) {
     src = obj(src);
@@ -451,6 +451,7 @@
     keep: function (v) { return SAN.pick(v, ["always", "hour", "day", "never"]); }, who: SAN.b,
     // the news headlines' summaries, the weather's rain line, and a widget a person's view leaves out (Guest: "hide")
     sums: SAN.b, rain: SAN.b, guest: function (v) { return SAN.pick(v, ["hide", "only"]); },
+    look: function (v) { return SAN.pick(v, ["ticker", "pills", "tiles"]); }, banners: SAN.b,
     // share symbols as Yahoo writes them (BHP.AX, ^AXJO, AUDUSD=X, BTC-AUD): never a link or a word
     tickers: function (v) { return SAN.list(v, 6, function (s) { s = typeof s === "string" ? s.trim().toUpperCase() : ""; return /^\^?[A-Z0-9]{1,8}([.=-][A-Z0-9]{1,4})?$/.test(s) ? s : undefined; }); },
     // the commute: when to arrive and the minutes to spare; the places stay on the TV, never here
@@ -460,17 +461,17 @@
   var WEB_LEAGUES = ["afl", "nrl", "aleague", "epl", "nba", "bbl", "cricket"];
   var WEB_FEEDS = ["abc", "abc-justin", "abc-sport", "abc-business", "sbs", "guardian", "bbc", "rnz"];
   var WOPT = {
-    clock: "format ampm seconds date align zone", tallclock: "format align zone", glassclock: "format scene zone", analog: "seconds numbers zone", flipclock: "format zone",
+    clock: "format ampm seconds date align zone", tallclock: "format align zone", glassclock: "format scene align zone", analog: "seconds numbers zone", flipclock: "format zone",
     wordclock: "precise dayline zone", solar: "", worldclock: "label cities format", countdown: "label month day year unit icon rule", date: "show dfmt align place", month: "wstart", timer: "label minutes",
     weather: "place hilo night degrees rain", bigtemp: "place degrees", hourly: "place hours degrees", week: "place", rain: "label", uv: "label", sun: "label", moon: "hemi", air: "label scale", surf: "label units wind",
     photo: "image fit caption sub", slideshow: "seconds_each caption sub shuffle", mosaic: "count", artframe: "image mat caption sub", memory: "align range ago",
-    keep: "", keeprow: "label shows", upnext: "apps sport", picks: "label align",
-    app: "apps", folder: "label apps cols names", dock: "apps more", appgrid: "apps cols names", games: "label apps",
+    keep: "", keeprow: "label shows look", upnext: "apps sport", picks: "label align",
+    app: "apps", folder: "label apps cols names", dock: "apps more banners", appgrid: "apps cols names", games: "label apps",
     nowplaying: "", soundscape: "sound volume", speakers: "",
     aircon: "entity others", scenes: "label", controls: "label controls cols", camera: "label", doorbell: "", energy: "", sensor: "label", battery: "low",
-    bins: "label weekday alt anchor lid_a lid_b bin_a bin_b", people: "names", agenda: "label align days", note: "align byline", list: "label icon align done",
-    card: "label text icon", quote: "text sub mood", word: "lang meaning", news: "feed label align count sums", sports: "label league team align games", stocks: "label tickers align price", commute: "label arrive_h arrive_m buffer weekdays align",
-    welcome: "kicker text sub align source times", quick: "quick align", wifi: "align hidepass", guide: "align", screentime: "align appcount", ask: "label align keep", agent: "label align keep who", stack: "",
+    bins: "label weekday alt anchor lid_a lid_b bin_a bin_b", people: "names look", agenda: "label align days", note: "align byline", list: "label icon align done",
+    card: "label text icon", quote: "text sub mood", word: "lang meaning", news: "feed label align count sums", sports: "label league team align games", stocks: "label tickers align price look", commute: "label arrive_h arrive_m buffer weekdays align",
+    welcome: "kicker text sub align source times", quick: "quick align look", wifi: "align hidepass", guide: "align", screentime: "align appcount", ask: "label align keep", agent: "label align keep who", stack: "",
     tvsettings: "words"
   };
   // The smart home and music widgets: which of the TV's own Home Assistant things a widget shows,
@@ -599,7 +600,7 @@
     if (type !== "shape" && type !== "text") { put(out, "w", SAN.n(src.w, 40, 1920)); put(out, "h", SAN.n(src.h, 40, 1080)); }
     if (type === "text") { put(out, "text", SAN.w(src.text, 120)); if (!out.text) return undefined; put(out, "size", SAN.n(src.size, 8, 400)); sanType(src, out); }
     if (type === "shape") {
-      put(out, "variant", SAN.pick(src.variant, ["glass", "solid", "outline", "line"])); put(out, "w", SAN.n(src.w, 4, 3840));
+      put(out, "variant", SAN.pick(src.variant, ["glass", "solid", "outline", "line", "scrim"])); put(out, "w", SAN.n(src.w, 4, 3840));
       put(out, "h", SAN.n(src.h, 1, 2160)); put(out, "radius", SAN.n(src.radius, 0, 1000)); put(out, "colour", SAN.c(src.colour));
     }
     if (type === "clock") {
@@ -1537,12 +1538,13 @@
     var t = o.type;
     if (t === "text") return h("div", "cd-text2" + (o.shade === "panel" ? " cd-shade-panel" : ""), withStyle({ "font-size": num(o.size, 56, 8, 400) + "px", "max-width": Math.round(1760 / num(o.scale, 1, 0.1, 8)) + "px" }, textStyle(o, true)), [String(o.text || "")]);
     if (t === "shape") {
-      var v = ["glass", "solid", "outline", "line"].indexOf(o.variant) >= 0 ? o.variant : "glass";
+      var v = ["glass", "solid", "outline", "line", "scrim"].indexOf(o.variant) >= 0 ? o.variant : "glass";
       var w = num(o.w, 600, 4, 3840), hh = v === "line" ? num(o.h, 4, 1, 40) : num(o.h, 320, 4, 2160), bgc = colour(o.colour);
       var st = { width: w + "px", height: hh + "px", "border-radius": num(o.radius, v === "line" ? 2 : 36, 0, 1000) + "px" };
       if (v === "line") st.background = bgc || "rgba(255, 255, 255, 0.8)";
       if (v === "solid" && bgc) st.background = bgc;
       if (v === "outline" && bgc) st["box-shadow"] = "inset 0 0 0 3px " + bgc;
+      if (v === "scrim") { st["border-radius"] = "0"; st.background = "radial-gradient(closest-side, rgba(14, 7, 3, 0.58) 0%, rgba(14, 7, 3, 0.42) 55%, rgba(14, 7, 3, 0) 100%)"; }
       return h("div", "cd-shape-" + v, st);
     }
     if (t === "clock") {

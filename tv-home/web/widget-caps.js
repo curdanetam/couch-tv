@@ -659,7 +659,8 @@
     ],
     stocks: [st("tickers", "Shares and prices", "text", ["^AXJO", "AUDUSD=X", "BTC-AUD"], "Up to six, with commas between. A share's code like BHP.AX, ^AXJO for the ASX 200, AUDUSD=X for the dollar, BTC-AUD for Bitcoin.", "design", ALL, true,
       { many: true, max: 6, suggest: TICKER_OPTS }),
-      st("price", "Show the price", "toggle", true, "Off shows only how much it moved today.", "design", ALL, true)],
+      st("price", "Show the price", "toggle", true, "Off shows only how much it moved today.", "design", ALL, true),
+      st("look", "Look", "choice", "auto", "Cards with coloured moves, or a small ticker in plain type that says when the market opens.", "design", ALL, true, { options: [["auto", "Cards"], ["ticker", "Ticker"]] })],
     commute: [
       st("to", "Where to", "place", "", "The town or suburb you drive to. Kept in this TV's Home settings, never in a design.", "tv", ON_TV, true, { "private": true }),
       st("arrive_h", "Arrive by", "choice", "off", "Couch TV says when to leave to get there by then.", "design", ALL, true, { options: HOURS }),
@@ -712,7 +713,8 @@
     ],
     tallclock: [st("align", "Line up", "choice", "center", "Where the digits sit in the widget.", "design", ALL, true, { options: [["left", "Left"], ["center", "Middle"], ["right", "Right"]] })],
     glassclock: [st("scene", "Glass from", "choice", "auto", "The photo inside the digits.", "design", ALL, true,
-      { options: [["auto", "This home's scene"], ["night", "Night"], ["fog", "Fog"], ["golden", "Golden hour"], ["dawn", "Dawn"], ["water", "Water"]] })],
+      { options: [["auto", "This home's scene"], ["night", "Night"], ["fog", "Fog"], ["golden", "Golden hour"], ["dawn", "Dawn"], ["water", "Water"]] }),
+      st("align", "Line up", "choice", "center", "Where the digits sit in the widget.", "design", ALL, true, { options: [["left", "Left"], ["center", "Middle"], ["right", "Right"]] })],
     analog: [
       st("seconds", "Second hand", "toggle", true, "", "design", ALL, true),
       st("numbers", "Show the numbers", "toggle", false, "12, 3, 6 and 9 on the face.", "design", ALL, true)
@@ -730,7 +732,7 @@
       st("show", "Shows", "choice", "date", "The weather needs your town, set in Home settings, Location.", "design", ALL, true,
         { options: [["date", "The date"], ["weather", "The weather"], ["both", "The date and the weather"]] }),
       st("dfmt", "Date style", "choice", "auto", "Day and date gets shorter when the widget is narrow.", "design", ALL, true,
-        { options: [["auto", "Day and date"], ["short", "Short"], ["numeric", "Numbers only"], ["weekday", "Day of the week"], ["day_month", "Day and month"], ["full", "Day and date in full"]] }),
+        { options: [["auto", "Day and date"], ["short", "Short"], ["numeric", "Numbers only"], ["weekday", "Day of the week"], ["day_month", "Day and month"], ["full", "Day and date in full"], ["month_first", "Friday, December 4"]] }),
       st("place", "Show the town name", "toggle", true, "Beside the weather. Not on the two smallest sizes.", "design", ALL, true, { when: { show: "weather" } })
     ],
     month: [st("wstart", "Week starts on", "choice", "mon", "The smallest size shows only today.", "design", ALL, true, { options: [["mon", "Monday"], ["sun", "Sunday"]] })],
@@ -760,7 +762,8 @@
   var WATCHING = {
     keep: [WHOSE()],
     keeprow: [HEADING("Empty shows Keep watching."),
-      st("shows", "How many shows", "choice", "auto", "At most what fits in the widget.", "design", ALL, true, { options: [["auto", "As many as fit"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]] }), WHOSE()],
+      st("shows", "How many shows", "choice", "auto", "At most what fits in the widget.", "design", ALL, true, { options: [["auto", "As many as fit"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]] }),
+      st("look", "Look", "choice", "auto", "Big posters, or small tiles in a row with the app and how far you got.", "design", ALL, true, { options: [["auto", "Posters"], ["tiles", "Small tiles"]] }), WHOSE()],
     // what it shows (the design key is still "sport", the game mode: false, true or auto), in plain words
     upnext: [st("sport", "What it shows", "choice", "auto", "Your next show is the show you were watching. Your last game is the last game watched in a sport app here, like Kayo or 7plus. The third choice shows it only beside Scores.", "design", ALL, true,
       { options: [[false, "Your next show"], [true, "Your last game"], ["auto", "Last game when Scores is on"]], needs: { apps: SPORT_APP_PKGS.slice() } }),
@@ -780,11 +783,13 @@
       st("names", "Names under icons", "toggle", false, "Each app's name under its icon. Not on a tile.", "design", ALL, true)],
     tvsettings: [st("words", "Words", "choice", "full", "What it says under the gear.", "design", ALL, true, { options: [["full", "TV settings"], ["short", "Settings"], ["none", "None"]] })],
     dock: [APPS_IN("Apps", "None picked shows this TV's own apps. Hold OK on an app to change, move or remove it."),
-      st("more", "All apps at the end", "toggle", true, "A tile at the end that opens every app.", "design", ALL, true)],
+      st("more", "All apps at the end", "toggle", true, "A tile at the end that opens every app.", "design", ALL, true),
+      st("banners", "Wide logos", "toggle", false, "Each app as a wide tile with its logo, like a TV's own app row.", "design", ALL, true)],
     appgrid: [APPS_IN("Apps", "None picked shows this TV's own apps. Hold OK on an app to change, move or remove it."), ACROSS(),
       st("names", "Show app names", "toggle", true, "Shown on a small grid two across, not three or four across.", "design", ALL, true)],
     quick: [st("quick", "Buttons", "choice", [], "Up to six. None picked shows the home's own quick buttons. Buttons this TV cannot do are left out.", "design", ALL, true,
-      { options: QUICK_OPTS, many: true, max: 6 })],
+      { options: QUICK_OPTS, many: true, max: 6 }),
+      st("look", "Look", "choice", "auto", "Round icons, or pills with each button's name.", "design", ALL, true, { options: [["auto", "Round icons"], ["pills", "Named pills"]] })],
     stack: [st("turn", "Next widget", "choice", 20, "When the stack moves on to its next widget.", "design", ALL, true,
       { options: [[20, "Every 20 seconds"], [10, "Every 10 seconds"], [30, "Every 30 seconds"], [60, "Every minute"], [0, "By the time of day"]] })]
   };
@@ -821,7 +826,8 @@
       st("days", "Days", "choice", "two", "Today and tomorrow shows tomorrow once today is clear.", "design", ALL, true, { options: [["today", "Today"], ["two", "Today and tomorrow"], ["week", "This week"]] })],
     people: [
       st("who", "Who shows", "tvlist", [], "None picked shows everyone. Add people in Home settings, People.", "tv", ON_TV, true, { from: "people", many: true, max: 8, "private": true }),
-      st("names", "Show names", "toggle", true, "Off shows only each person's picture.", "design", ALL, true)],
+      st("names", "Show names", "toggle", true, "Off shows only each person's picture.", "design", ALL, true),
+      st("look", "Look", "choice", "auto", "Pictures, or named pills with each person's first letter.", "design", ALL, true, { options: [["auto", "Pictures"], ["pills", "Named pills"]] })],
     note: [st("byline", "Show who it is from", "toggle", true, "The name typed under From with the note. On a tile, only the name shows.", "design", ALL, true)],
     // the list always draws its own name, so it has no heading of its own
     list: [st("list", "List", "tvlist", "first", "Which of this TV's lists shows here. Add lists in Settings, More, Designs, At home.", "tv", ON_TV, true, { from: "lists", "private": true }),

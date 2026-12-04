@@ -171,6 +171,7 @@ html:not(.lighter):not(.glass-lite) .cw-ink-liquid.cw-lq-on > :not(.cw-bg) * {
 .cw-bare.cw-focus { outline-offset: 10px; border-radius: 28px; }
 .cw-ifocus { outline: 5px solid var(--focus); outline-offset: 5px; }
 .cw .cw-app.cw-ifocus { -webkit-transform: scale(1.06); transform: scale(1.06); }
+.cw .cw-banner.cw-ifocus, .cw .cw-kwtile.cw-ifocus { outline: none; box-shadow: 0 0 0 3px rgba(12, 10, 14, 0.95), 0 0 0 7px #fff, 0 18px 40px rgba(0, 0, 0, 0.5) !important; }
 
 /* widget mode: the design's widgets are the home, the home's own parts step aside (design.js), the weather line a
    design copies out of the date (#cd-weather) too: it was drawn over a big stack and behind a Wi-Fi tile (0.13.10) */

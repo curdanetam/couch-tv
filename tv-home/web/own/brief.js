@@ -1,16 +1,33 @@
 (function (root) {
   "use strict";
 
-  var AMBER = "#f5b84a";
+  var AMBER = "#ffd9a8";
   var INK = "#ffffff";
-  var SUB = "rgba(255,255,255,0.78)";
+  var SUB = "rgba(255,255,255,0.8)";
   var DASH = "–";
+  var SPARKLE = "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594zM20 2v4m2-2h-4";
+  var NS = "http://www.w3.org/2000/svg";
 
   function el(tag, css, text) {
     var n = document.createElement(tag);
     if (css) n.style.cssText = css;
     if (text !== undefined) n.textContent = text;
     return n;
+  }
+
+  function sparkle(size, colour) {
+    var s = document.createElementNS(NS, "svg");
+    s.setAttribute("viewBox", "0 0 24 24");
+    s.style.cssText = "width:" + size + "px;height:" + size + "px;flex:none";
+    var p = document.createElementNS(NS, "path");
+    p.setAttribute("d", SPARKLE);
+    p.setAttribute("fill", "none");
+    p.setAttribute("stroke", colour);
+    p.setAttribute("stroke-width", "2");
+    p.setAttribute("stroke-linecap", "round");
+    p.setAttribute("stroke-linejoin", "round");
+    s.appendChild(p);
+    return s;
   }
 
   function viewOf(env) {
@@ -22,20 +39,23 @@
   }
 
   function head(v) {
-    var top = el("div", "display:flex;justify-content:space-between;align-items:baseline");
-    top.appendChild(el("span", "color:" + AMBER + ";font-size:30px;font-weight:650", "Muse"));
-    top.appendChild(el("span", "color:" + SUB + ";font-size:23px", v.label));
+    var top = el("div", "display:flex;justify-content:space-between;align-items:center;flex:none");
+    var mark = el("div", "display:flex;align-items:center;gap:12px");
+    mark.appendChild(sparkle(30, AMBER));
+    mark.appendChild(el("span", "color:" + AMBER + ";font-size:26px;line-height:34px;font-weight:700", "Muse"));
+    top.appendChild(mark);
+    if (v.evening) top.appendChild(el("span", "color:" + SUB + ";font-size:24px;font-weight:500", v.label));
     return top;
   }
 
   function todoRows(todos) {
-    var n = todos.length, wrap = el("div", "display:flex;flex-direction:column");
+    var wrap = el("div", "display:flex;flex-direction:column;flex:none");
     todos.forEach(function (t, i) {
-      var small = i >= Math.max(3, n - 2);
-      var row = el("div", "display:flex;align-items:baseline;gap:18px;margin-top:" + (i ? 14 : 0) + "px");
+      var small = i >= 3, size = small ? 25 : 27;
+      var row = el("div", "display:flex;align-items:center;gap:16px;white-space:nowrap;font-weight:500;font-size:" + size + "px;line-height:" + (small ? 38 : 42) + "px");
       row.className = "cd-brief-row";
-      row.appendChild(el("span", "color:" + SUB + ";font-size:" + (small ? 23 : 26) + "px;flex:none", DASH));
-      row.appendChild(el("span", "color:" + INK + ";font-size:" + (small ? 23 : 26) + "px;min-width:0;overflow-wrap:anywhere", t.text));
+      row.appendChild(el("span", "color:" + SUB + ";flex:none;width:22px;text-align:center", DASH));
+      row.appendChild(el("span", "color:" + INK + ";min-width:0;overflow:hidden;text-overflow:ellipsis", t.text));
       wrap.appendChild(row);
     });
     return wrap;
@@ -50,35 +70,36 @@
 
   function fit(node, summary) {
     var size = 28;
-    while (overflows(node) && size > 22) {
+    while (overflows(node) && size > 23) {
       size -= 1;
       summary.style.fontSize = size + "px";
+      summary.style.lineHeight = Math.round(size * 1.36) + "px";
     }
     var rows = [].slice.call(node.querySelectorAll(".cd-brief-row"));
-    var gap = 14;
-    while (overflows(node) && gap > 4) {
-      gap -= 2;
-      rows.forEach(function (r, i) { r.style.marginTop = i ? gap + "px" : "0px"; });
+    var lh = 42;
+    while (overflows(node) && lh > 32) {
+      lh -= 2;
+      rows.forEach(function (r) { r.style.lineHeight = lh + "px"; });
     }
   }
 
   function render(root_, o, b, env) {
     var CD = root.CouchDay, v = viewOf(env);
+    root_.style.padding = "0";
     var node = CD.mount(root_, "cd-brief");
-    node.style.cssText = "box-sizing:border-box;width:100%;height:100%;padding:44px 48px;display:flex;flex-direction:column;overflow:hidden;text-align:left";
+    node.style.cssText = "box-sizing:border-box;width:100%;height:100%;padding:26px 32px 24px;display:flex;flex-direction:column;overflow:hidden;text-align:left";
     node.appendChild(head(v));
-    if (v.evening) node.appendChild(el("div", "color:" + SUB + ";font-size:23px;margin-top:4px", v.edition === "evening" ? "Evening edition" : "Tomorrow's plan"));
     var missing = v.missing === true;
     var quiet = missing || v.summary === CD.NO_BRIEF;
-    var summary = el("div", "color:" + (quiet ? SUB : INK) + ";font-size:28px;line-height:1.35;margin-top:22px", v.summary);
+    var summary = el("div", "color:" + (quiet ? SUB : INK) + ";font-size:28px;line-height:38px;font-weight:450;margin-top:10px;flex:none", v.summary);
     node.appendChild(summary);
-    node.appendChild(el("div", "height:1px;background:rgba(255,255,255,0.22);margin:26px 0 22px;flex:none"));
+    node.appendChild(el("div", "height:1.5px;background:rgba(255,255,255,0.14);margin:20px 0 14px;flex:none"));
     var todos = missing ? [] : v.todos;
-    var count = el("div", "display:flex;justify-content:space-between;align-items:baseline;flex:none");
-    count.appendChild(el("span", "color:" + SUB + ";font-size:23px", "To-dos"));
-    count.appendChild(el("span", "color:" + SUB + ";font-size:23px", missing ? "" : String(todos.length)));
+    var count = el("div", "display:flex;justify-content:space-between;align-items:baseline;flex:none;margin-bottom:2px;font-size:24px;line-height:30px;font-weight:500;color:" + SUB);
+    count.appendChild(el("span", "", "To-dos"));
+    count.appendChild(el("span", "", missing ? "" : String(todos.length)));
     node.appendChild(count);
-    if (!todos.length) node.appendChild(el("div", "color:" + SUB + ";font-size:23px;margin-top:14px", missing ? "" : "Nothing open"));
+    if (!todos.length) node.appendChild(el("div", "color:" + SUB + ";font-size:24px;margin-top:10px", missing ? "" : "Nothing open"));
     else node.appendChild(todoRows(todos));
     fit(node, summary);
   }

@@ -21,7 +21,7 @@ try {
 }
 
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".mp4": "video/mp4" };
-const CREST_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
+const CREST_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60"><path d="M30 3 54 11v18c0 15-10 24-24 28C16 53 6 44 6 29V11z" fill="#f4f4f6" stroke="#c9a227" stroke-width="3"/><path d="M30 13 44 18v11c0 9-6 15-14 18-8-3-14-9-14-18V18z" fill="#1f4fa8"/><circle cx="30" cy="30" r="6" fill="#c9a227"/></svg>';
 
 const state = { brief: "morning", espn: "pre" };
 
@@ -148,7 +148,7 @@ async function openHome({ name, when, guest, brief, espn }) {
     page.errors.push("console: " + m.text());
   });
   await page.route("https://site.api.espn.com/**", espnRoute);
-  await page.route("https://a.espncdn.com/**", (r) => r.fulfill({ status: 200, contentType: "image/png", body: CREST_PNG }));
+  await page.route("https://a.espncdn.com/**", (r) => r.fulfill({ status: 200, contentType: "image/svg+xml", body: CREST_SVG }));
   await page.route(/^https:\/\/(?!site\.api\.espn\.com|a\.espncdn\.com).*/, (r) => r.abort());
   await page.clock.setFixedTime(new Date(when));
   await page.goto(BASE + "?mock=1&reset=1");
@@ -159,6 +159,7 @@ async function openHome({ name, when, guest, brief, espn }) {
     localStorage.setItem("tvdesigner.design", JSON.stringify(x.design));
     localStorage.setItem("tvhome.who", x.who);
     localStorage.setItem("mock:tvhome.webdata", JSON.stringify(x.webdata));
+    localStorage.setItem("couchtv.wtip.used", "1");
   }, { design, who: guest ? "guest" : "person1", webdata });
   await page.goto(BASE + "?mock=1&design=local&weblive=1&wx=23,0&unit=f" + (guest ? "&guest=1" : ""));
   await page.waitForFunction(() => document.querySelector(".cw-k-brief") && window.CouchDesign);
@@ -217,7 +218,8 @@ check("carlos-0715 to-dos are dashes", () => {
   assert.strictEqual(dashRows.length, 5, "expected 5 to-do rows, got " + dashRows.length);
   dashRows.forEach((d) => assert.strictEqual(d, "–", "to-do marker is not a dash: " + d));
 });
-check("carlos-0715 dayplan end times", () => assert.ok(/\d{1,2}:\d{2} – \d{1,2}:\d{2} (AM|PM)/.test(dayText) || /\d{1,2}:\d{2} AM – \d{1,2}:\d{2} (AM|PM)/.test(dayText) || /\d{1,2}(:\d{2})? – \d{1,2}(:\d{2})? (AM|PM)/.test(dayText), "no start-end range in dayplan: " + dayText));
+check("carlos-0715 dayplan end times", () => assert.ok(dayText && dayText.indexOf("8:30 to 9:15 AM") >= 0 && dayText.indexOf("11:00 AM to 12:00 PM") >= 0, "no start-end range in dayplan: " + dayText));
+check("carlos-0715 dayplan shows all five", () => assert.ok(dayText && dayText.indexOf("Call with the regional office") >= 0 && dayText.indexOf("more, until") < 0, "dayplan cut events: " + dayText));
 check("carlos-0715 free until", () => assert.ok(dayText && dayText.indexOf("Free until") >= 0, "no Free until line"));
 check("carlos-0715 rain line", () => assert.ok(weatherText && (weatherText.indexOf("Rain after") >= 0 || weatherText.indexOf("No rain today") >= 0), "weather pill has no rain line: " + weatherText));
 check("carlos-0715 news summaries", () => assert.ok(newsText && newsText.indexOf("Negotiators are still split") >= 0 && newsText.indexOf("Inflation is cooling") >= 0, "news shows no summary: " + newsText));
@@ -230,7 +232,7 @@ const guest0715 = await openHome({ name: "guest-0715", when: "2026-12-04T07:15:0
 await commonChecks(guest0715.page, "guest-0715");
 const gBrief = await kindText(guest0715.page, "brief");
 const gDay = await kindText(guest0715.page, "dayplan");
-const gKeep = await kindText(guest0715.page, "keep");
+const gKeep = await kindText(guest0715.page, "keeprow");
 const gWelcome = await kindText(guest0715.page, "welcome");
 check("guest-0715 no brief", () => assert.strictEqual(gBrief, "", "brief is visible for the guest"));
 check("guest-0715 no dayplan", () => assert.strictEqual(gDay, "", "dayplan is visible for the guest"));

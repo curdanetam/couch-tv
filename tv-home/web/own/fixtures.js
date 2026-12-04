@@ -14,6 +14,8 @@
   var IDLE_EVERY = 15 * 60000;
   var EVENING_HOUR = 17;
   var DASH = "–";
+  var MAX_CARDS = 2;
+  var SUB = "rgba(255,255,255,0.8)";
 
   var state = { date: "", at: 0, rm: null, boards: [], inFlight: false, timer: null };
 
@@ -105,7 +107,8 @@
     if (!c) return null;
     var when = clockTime(ev.date || c.date);
     var live = isLive(ev), post = c.status && c.status.type && c.status.type.state === "post";
-    var label = dayMode === "tomorrow" ? "Tomorrow" : when && when.getHours() >= EVENING_HOUR ? "Tonight" : "Today";
+    var tomorrow = root.CouchDay.ymdOf(root.CouchDay.plusDays(new Date(now), 1));
+    var label = dayMode === "tomorrow" || (when && root.CouchDay.ymdOf(when) === tomorrow) ? "Tomorrow" : when && when.getHours() >= EVENING_HOUR ? "Tonight" : "Today";
     var detail = c.status && c.status.type ? String(c.status.type.shortDetail || "") : "";
     return {
       id: String(ev.id || ""), league: league, channel: channelOf(c), when: when, live: live, post: post,
@@ -163,14 +166,14 @@
 
   function cardsFor(view) {
     var rm = rmCard(view.evening ? "tomorrow" : "today", view.date);
-    var big = bigCards(view.evening ? "tomorrow" : "today", view.date, rm ? rm.id : "").slice(0, 2);
-    return (rm ? [rm] : []).concat(big);
+    var big = bigCards(view.evening ? "tomorrow" : "today", view.date, rm ? rm.id : "");
+    return (rm ? [rm] : []).concat(big).slice(0, MAX_CARDS);
   }
 
   function timeOf(card) {
     if (!card.when) return "";
     var h = card.when.getHours(), m = card.when.getMinutes();
-    return ((h % 12) || 12) + (m ? ":" + (m < 10 ? "0" : "") + m : "") + " " + (h < 12 ? "AM" : "PM");
+    return ((h % 12) || 12) + ":" + (m < 10 ? "0" : "") + m + " " + (h < 12 ? "AM" : "PM");
   }
 
   function middleOf(card) {
@@ -181,63 +184,62 @@
     return { big: timeOf(card), small: card.label };
   }
 
-  function crestNode(side) {
-    var box = el("div", "width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center");
+  function teamNode(side) {
+    var col = el("div", "display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0");
+    var box = el("div", "width:60px;height:60px;flex:none;display:flex;align-items:center;justify-content:center");
     if (side.crest) {
       var img = document.createElement("img");
       img.src = side.crest;
-      img.style.cssText = "max-width:52px;max-height:52px;object-fit:contain";
+      img.alt = "";
+      img.style.cssText = "width:60px;height:60px;object-fit:contain";
       box.appendChild(img);
     }
-    return box;
+    col.appendChild(box);
+    col.appendChild(el("span", "color:#ffffff;font-size:23px;line-height:28px;font-weight:600;white-space:nowrap;max-width:100%", side.name));
+    return col;
   }
 
-  function cardNode(card) {
-    var box = el("div", "flex:1 1 0;min-width:0;box-sizing:border-box;border-radius:22px;padding:10px 16px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.14);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden");
-    var top = el("div", "display:flex;justify-content:space-between;align-items:baseline;gap:12px;min-width:0");
-    top.appendChild(el("span", "color:#ffffff;font-size:23px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis", card.league));
-    top.appendChild(el("span", "color:rgba(255,255,255,0.78);font-size:23px;white-space:nowrap", card.channel));
+  function cardNode(card, w) {
+    var box = el("div", "flex:none;width:" + w + "px;height:100%;box-sizing:border-box;border-radius:20px;padding:14px 16px;display:grid;grid-template-columns:1fr auto 1fr;column-gap:12px;grid-template-rows:30px 1fr;" +
+      "background:rgba(14,14,20,0.66);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.16),0 16px 40px rgba(0,0,0,0.3);overflow:hidden");
+    var top = el("div", "grid-column:1 / -1;display:flex;justify-content:space-between;gap:12px;font-size:23px;line-height:30px;font-weight:600;color:" + SUB + ";white-space:nowrap");
+    top.appendChild(el("span", "", card.league));
+    top.appendChild(el("span", "", card.channel));
     box.appendChild(top);
     var mid = middleOf(card);
-    var row = el("div", "display:flex;align-items:center;justify-content:space-between;gap:10px");
-    row.appendChild(crestNode(card.home));
-    var centre = el("div", "display:flex;flex-direction:column;align-items:center;min-width:0");
-    centre.appendChild(el("span", "color:#ffffff;font-size:32px;font-weight:650;white-space:nowrap", mid.big));
-    centre.appendChild(el("span", "color:" + (card.live ? "#ff453a" : "rgba(255,255,255,0.78)") + ";font-size:23px;white-space:nowrap", mid.small));
-    row.appendChild(centre);
-    row.appendChild(crestNode(card.away));
-    box.appendChild(row);
-    var names = el("div", "display:flex;justify-content:space-between;gap:10px;min-width:0");
-    names.appendChild(el("span", "color:#ffffff;font-size:23px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0", card.home.name));
-    names.appendChild(el("span", "color:#ffffff;font-size:23px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-align:right", card.away.name));
-    box.appendChild(names);
+    box.appendChild(teamNode(card.home));
+    var centre = el("div", "display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:6px");
+    centre.appendChild(el("span", "color:#ffffff;font-size:28px;line-height:36px;font-weight:700;white-space:nowrap", mid.big));
+    centre.appendChild(el("span", "color:" + (card.live ? "#ff8a80" : SUB) + ";font-size:23px;font-weight:" + (card.live ? 700 : 500) + ";white-space:nowrap", mid.small));
+    box.appendChild(centre);
+    box.appendChild(teamNode(card.away));
     return box;
   }
 
   function render(root_, o, b, env) {
     var CD = root.CouchDay;
     var node = CD.mount(root_, "cd-fixtures");
-    node.style.cssText = "box-sizing:border-box;width:100%;height:100%;padding:12px 0 0;display:flex;flex-direction:column;overflow:hidden;text-align:left";
+    node.style.cssText = "box-sizing:border-box;width:100%;height:100%;padding:0;display:flex;flex-direction:column;overflow:hidden;text-align:left";
     var view = env.demo ? { evening: false, date: CD.ymdOf(new Date()) } : CD.view();
-    node.appendChild(el("div", "color:rgba(255,255,255,0.78);font-size:23px;flex:none;margin-bottom:8px", "Coming up"));
-    var strip = el("div", "flex:1 1 auto;min-height:0;display:flex;gap:14px;overflow:hidden");
+    node.appendChild(el("div", "color:" + SUB + ";font-size:24px;line-height:30px;font-weight:500;flex:none;margin-bottom:8px;text-shadow:0 2px 18px rgba(0,0,0,.42)", "Coming up"));
+    var strip = el("div", "flex:1 1 auto;min-height:0;display:flex;gap:16px;overflow:hidden");
     node.appendChild(strip);
     if (env.demo) {
-      strip.appendChild(el("div", "color:rgba(255,255,255,0.78);font-size:26px", "Sample fixtures"));
+      strip.appendChild(el("div", "color:" + SUB + ";font-size:26px", "Sample fixtures"));
       return;
     }
     load(view.date);
     if (!state.at) {
-      strip.appendChild(el("div", "color:rgba(255,255,255,0.78);font-size:26px", "Getting the fixtures"));
+      strip.appendChild(el("div", "color:" + SUB + ";font-size:26px", "Getting the fixtures"));
       return;
     }
     var cards = cardsFor(view);
     if (!cards.length) {
-      strip.appendChild(el("div", "color:rgba(255,255,255,0.78);font-size:26px", view.evening ? "No fixtures tomorrow" : "No fixtures coming up"));
+      strip.appendChild(el("div", "color:" + SUB + ";font-size:26px", view.evening ? "No fixtures tomorrow" : "No fixtures coming up"));
       return;
     }
-    cards.forEach(function (c) { strip.appendChild(cardNode(c)); });
-    while (strip.children.length > 1 && strip.scrollWidth > strip.clientWidth + 1) strip.removeChild(strip.lastChild);
+    var w = Math.floor((strip.clientWidth - 16 * (MAX_CARDS - 1)) / MAX_CARDS) || 440;
+    cards.forEach(function (c) { strip.appendChild(cardNode(c, w)); });
   }
 
   if (root.CouchWidgets) root.CouchWidgets.define("fixtures", function (rootEl, o, b, env) {

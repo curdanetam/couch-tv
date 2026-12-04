@@ -51,6 +51,7 @@
     return s;
   }
   function px(n) { return Math.round(n) + "px"; }
+  function line24(d, size, colour) { return svg("0 0 24 24", size, size, [S("path", { d: d, fill: "none", stroke: colour || "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" })], "flex:none"); }
   function stop(el, act, arg, name) { el.setAttribute("data-act", act); if (arg !== undefined) el.setAttribute("data-arg", String(arg)); if (name) el.setAttribute("data-name", String(name)); return el; }
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
 
@@ -1049,14 +1050,29 @@
     live(root, 1000, function () { tEl.textContent = clockParts(nowIn(o, env), o, env).t; });
   };
   var GLASS = ["night", "fog", "golden", "dawn", "water"];
+  function screenAt(n) {
+    var x = 0, y = 0;
+    for (var e = n; e; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+    return { x: x, y: y };
+  }
+  function glassAnchor(tEl) {
+    var tries = 0, go = function () {
+      if (!tEl.isConnected) { if (++tries < 30) setTimeout(go, 100); return; }
+      var at = screenAt(tEl);
+      tEl.style.backgroundPosition = px(-at.x) + " " + px(-at.y);
+    };
+    setTimeout(go, 0);
+  }
   R.glassclock = function (root, o, b, env) {
     // Glass from: a scene picked for this widget, else the home's scene now
     var pick = setting(o, env, "scene"), sc = GLASS.indexOf(pick) >= 0 ? pick : GLASS.indexOf(dataOf(env).scene) >= 0 ? dataOf(env).scene : "night";
-    var p = clockParts(nowIn(o, env), o, env), fs = tallFs(root, b, p.t.length);
-    var tEl = E("div", "", TALL + "font-size:" + px(fs) + ";text-align:center;" +
+    var p = clockParts(nowIn(o, env), o, env), fs = tallFs(root, b, p.t.length), al = setting(o, env, "align");
+    if (["left", "center", "right"].indexOf(al) < 0) al = "center";
+    var tEl = E("div", "", TALL + "font-size:" + px(fs) + ";text-align:" + al + ";" +
       "color:rgba(255,255,255,.88);background-image:url(" + CW.base + "backgrounds/scene-" + sc + "-glass.jpg);background-size:1920px 1080px;background-position:center;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;" +
       "filter:drop-shadow(0 8px 30px rgba(0,0,0,.25))", [p.t]);
-    add(root, E("div", "cw-col", "height:100%;justify-content:center", [tEl]));
+    add(root, E("div", "cw-col", "height:100%;justify-content:center;align-items:" + (al === "left" ? "flex-start" : al === "right" ? "flex-end" : "stretch"), [tEl]));
+    glassAnchor(tEl);
     live(root, 1000, function () { tEl.textContent = clockParts(nowIn(o, env), o, env).t; });
   };
   R.analog = function (root, o, b, env, sh) {
@@ -1305,6 +1321,7 @@
   var DFMT = { short: null, numeric: { day: "numeric", month: "numeric", year: "numeric" }, weekday: { weekday: "long" }, day_month: { day: "numeric", month: "long" },
     full: { weekday: "long", day: "numeric", month: "long", year: "numeric" } };
   function dateWords(d, fmt, narrow) {
+    if (fmt === "month_first") return DAYS[d.getDay()] + ", " + MONTHS[d.getMonth()] + " " + d.getDate();
     if (!DFMT.hasOwnProperty(fmt)) return narrow ? shortDate(d) : longDate(d);
     if (fmt === "short") return shortDate(d);
     var loc = "en-AU"; try { if (window.I18N && window.I18N.locale) loc = window.I18N.locale() || loc; } catch (e) {}
@@ -1752,9 +1769,30 @@
       root.setAttribute("data-at", String(at));
     });
   };
+  var TILE_ART = ["radial-gradient(120% 90% at 80% 10%,#e7a76b 0%,#7b3f2a 45%,#1d1216 100%)", "radial-gradient(120% 90% at 20% 20%,#6fa2c9 0%,#24425e 50%,#0c1420 100%)",
+    "radial-gradient(120% 90% at 70% 30%,#9db58a 0%,#3c5a3a 48%,#121a12 100%)", "radial-gradient(120% 90% at 30% 15%,#c58bb8 0%,#4f2c5b 50%,#140d18 100%)"];
+  function keepTiles(root, list, q, b, env) {
+    root.style.padding = "0";
+    root.classList.remove("cw-mid");
+    root.style.textAlign = "left";
+    root.style.alignItems = "flex-start";
+    var W = Math.max(b.w, root.clientWidth), H = Math.max(b.h, root.clientHeight);
+    var labelH = q.label === "" ? 0 : 38, gap = 20, tw = 256, n = clamp(q.shows || 3, 1, Math.min(5, list.length, Math.max(1, Math.floor((W + gap) / (tw + gap))))), th = Math.max(100, H - labelH);
+    var shade = "text-shadow:0 2px 10px rgba(0,0,0,.5)";
+    add(root, [labelH ? E("div", "", "font-size:24px;line-height:30px;font-weight:500;color:rgba(255,255,255,.8);margin-bottom:8px;flex:none;text-shadow:0 2px 18px rgba(0,0,0,.42)", [q.label || "Keep watching"]) : null,
+      E("div", "cw-row", "flex:none;align-items:stretch", list.slice(0, n).map(function (s, i) {
+        var t = E("div", "cw-kwtile", "position:relative;flex:none;overflow:hidden;width:" + px(tw) + ";height:" + px(th) + ";border-radius:20px;" + (i ? "margin-left:" + px(gap) + ";" : "") +
+          "background:" + (s.art ? cssImg(s.art) + " center/cover," : "") + TILE_ART[i % TILE_ART.length] + ";box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14),0 16px 40px rgba(0,0,0,.3)", [
+          s.app ? E("span", "", "position:absolute;left:18px;top:14px;font-size:23px;color:rgba(255,255,255,.88);" + shade, [appName(s.app, env)]) : null,
+          E("span", "", "position:absolute;left:16px;right:12px;bottom:" + (s.progress ? 28 : 16) + "px;font-size:26px;line-height:30px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" + shade, [s.title]),
+          s.progress ? E("span", "", "position:absolute;left:18px;right:18px;bottom:14px;height:6px;border-radius:3px;background:rgba(255,255,255,.28)", [E("i", "", "display:block;height:100%;border-radius:3px;background:#fff;width:" + Math.round(s.progress * 100) + "%")]) : null]);
+        return stop(t, s.act || "show", s.arg !== undefined ? s.arg : i, s.title);
+      }))]);
+  }
   R.keeprow = function (root, o, b, env) {
     var list = showsFor(o, env);
     if (!list.length) return noShows(root, b, env);
+    if (setting(o, env, "look") === "tiles") return keepTiles(root, list, op(o), b, env);
     var q = op(o), labelH = q.label === "" || b.h < 220 ? 0 : 50, gap = 28, n = clamp(q.shows || Math.floor((b.w + gap) / 380), 1, Math.min(5, list.length, Math.max(1, Math.floor((b.w + gap) / 260)))), cw = Math.floor((b.w - 48 - (n - 1) * gap) / n);   // inside the padding
     add(root, [labelH ? E("div", "cw-lab", "color:var(--ink);margin-bottom:16px;text-shadow:0 2px 12px rgba(0,0,0,.3)", [q.label || (list[0].owner ? tl("{name} is watching", { name: list[0].owner }) : "Keep watching")]) : null,
       E("div", "cw-row", "flex:1;align-items:stretch;min-height:0", list.slice(0, n).map(function (s, i) {
@@ -1930,9 +1968,32 @@
     add(root, [label, appGrid(list, inner, cols, env, top, setting(o, env, "names") === true)]);
     root.setAttribute("data-detail", "folder");
   };
+  var BANNER = { youtube: ["#fff", "#ff0000", "YouTube", "#0f0f0f"], netflix: ["#000", "#e50914", "NETFLIX"], disney: ["linear-gradient(135deg,#0a1b4d,#0b5a8c)", "#fff"], prime: ["#00050d", "#fff"],
+    appletv: ["#000", "#fff"], max: ["linear-gradient(135deg,#002be7,#0b0b8a)", "#fff", "max"], espn: ["#0d0d0d", "#e4002b", "ESPN"], f1tv: ["#e10600", "#fff", "F1 TV"] };
+  function bannerNode(pkg, w, hgt, env) {
+    var key = String(pkg).replace(/^missing:/, ""), c = catApp(key) || (cat() && cat().idOf(key) ? catApp(cat().idOf(key)) : null), id = c && c.id ? c.id : key, look = BANNER[id] || [c && /^#[0-9a-f]{6}$/i.test(c.colour) ? c.colour : "#222", "#fff"];
+    var L = window.APP_LOGOS && window.APP_LOGOS.has(id) ? window.APP_LOGOS.logos[id] : null, face = [];
+    var v = L ? L.vb.split(" ") : null, r = v ? +v[2] / +v[3] : 0, word = look[2];
+    if (L && !(word && r < 1.6)) {
+      var lh = Math.min(hgt * 0.46, w * 0.72 / r);
+      face.push(svg(L.vb, Math.round(lh * r), Math.round(lh), L.d.map(function (d) { return S("path", { d: d, fill: look[1] }); })));
+    } else {
+      if (L && look[3]) face.push(svg(L.vb, Math.round(hgt * 0.4 * r), Math.round(hgt * 0.4), L.d.map(function (d) { return S("path", { d: d, fill: look[1] }); }), "margin-right:8px"));
+      face.push(E("span", "", "font-size:" + px(Math.min(hgt * (word && word.length <= 4 ? 0.46 : 0.38), (w - 24 - (L && look[3] ? hgt * 0.4 * r + 8 : 0)) / Math.max(3, (word || "").length * 0.6))) + ";font-weight:800;letter-spacing:" + (word === "NETFLIX" ? ".04em" : "-.02em") + ";white-space:nowrap;font-style:" + (id === "espn" || id === "f1tv" ? "italic" : "normal") + ";color:" + (look[3] || look[1]), [word || appName(key, env)]));
+    }
+    var n = E("div", "cw-app cw-banner", "width:" + px(w) + ";height:" + px(hgt) + ";border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;background:" + look[0] + ";box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12),0 10px 26px rgba(0,0,0,.35)", face);
+    if (key !== pkg) { n.style.opacity = "0.42"; return stop(n, "missing", key, appName(key, env)); }
+    return stop(n, "app", pkg, appName(pkg, env));
+  }
+  function bannerDock(root, list, b, env) {
+    var hgt = Math.min(78, b.h), w = Math.round(hgt * 176 / 78), gap = 16, room = Math.max(1, Math.floor((b.w + gap) / (w + gap)));
+    root.style.padding = "0";
+    add(root, E("div", "cw-row", "height:100%;align-items:center;justify-content:flex-start", list.slice(0, room).map(function (p, i) { var n = bannerNode(p, w, hgt, env); if (i) n.style.marginLeft = px(gap); return n; })));
+  }
   R.dock = function (root, o, b, env) {
     var q = op(o), list = appsFor(o, env, 12), named = (q.apps || []).length > 0;
     if (!list.length && !canAdd(env)) return noApps(root, b, (q.apps || []).length);
+    if (setting(o, env, "banners") === true && list.length) return bannerDock(root, list, b, env);
     var a = Math.min(112, b.h - 40), gap = 30, cap = Math.max(1, Math.floor((b.w - 40 + gap) / (a + gap))), more = setting(o, env, "more") !== false;
     var room = Math.max(1, cap - (more ? 1 : 0));
     // one row by design; apps past what fits are never dropped without a word: a "+3" place opens them
@@ -2824,11 +2885,24 @@
     var size = Math.max(24, Math.floor(best.av));
     return { size: size, font: Math.round(clamp(size * 0.42, 25, 72)), names: names, rows: best.rows, cols: best.cols, padV: padV, padH: padH };
   }
+  function peoplePills(root, ps, b) {
+    var hgt = clamp(b.h, 56, 96);
+    root.style.padding = "0";
+    add(root, E("div", "cw-row", "height:100%;justify-content:flex-start;align-items:center", ps.map(function (x, i) {
+      var on = !!x[2], name = String(x[1] || ""), initial = name.charAt(0).toUpperCase();
+      var pill = E("div", "cw-row", "flex:none;align-items:center;height:" + px(hgt) + ";padding:0 28px 0 12px;border-radius:999px;font-size:26px;font-weight:600;white-space:nowrap;" + (i ? "margin-left:12px;" : "") +
+        (on ? "color:#fff;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)" : "color:rgba(255,255,255,.8);background:rgba(16,14,18,.34);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.1)"), [
+        E("span", "", "width:" + px(hgt * 0.667) + ";height:" + px(hgt * 0.667) + ";border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;font-size:22px;font-weight:700;margin-right:14px;" +
+          (on ? "background:#fff;color:#17130f" : "background:rgba(255,255,255,.14);color:#fff"), [initial]), name]);
+      return stop(pill, "person", x[3], name);
+    })));
+  }
   R.people = function (root, o, b, env) {
     var ps = people(env), who = env.demo ? [] : ownList(o, env, "who"), names = setting(o, env, "names") !== false;
     if (!ps.length) return empty(root, b, "people", "Add people in Home settings", "");
     // Who shows, picked on this TV: only those (in the home's order); someone since removed is skipped
     if (who.length) { var some = ps.filter(function (x) { return who.indexOf(String(x[3])) >= 0; }); if (some.length) ps = some; }
+    if (setting(o, env, "look") === "pills") return peoplePills(root, ps, b);
     // Any size (owner, 26 and 28 Nov 2026): everyone shows, and the faces and names grow to fill the card. A
     // wide card keeps one row; a tall one takes the rows that give the biggest faces. A name longer than about
     // ten letters ends in "..." rather than shrinking everyone.
@@ -3065,6 +3139,16 @@
       fitT(E("div", "", WRAP + "font-size:" + (size || 29) + "px;line-height:1.22;font-weight:640;margin-top:4px;text-align:" + a, [x.title])), sum]);
     return keep ? el : dropT(el, first ? 1 : 2);
   }
+  function newsStories(root, N, a, n) {
+    root.style.padding = "0";
+    var stories = N.items.slice(0, n).map(function (x, i) {
+      return E("div", "cw-hl", "min-width:0;flex:none;" + (i ? "margin-top:16px" : ""), [
+        E("div", "", "font-size:29px;line-height:36px;font-weight:650;letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:" + a, [x.title]),
+        x.sum ? E("div", "", "margin-top:2px;font-size:23px;line-height:30px;font-weight:450;color:rgba(255,255,255,.86);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:" + a, [x.sum]) : null]);
+    });
+    add(root, E("div", "cw-col", "height:100%;justify-content:flex-start;text-shadow:0 2px 18px rgba(0,0,0,.42),0 1px 2px rgba(0,0,0,.3);text-align:" + a, [
+      E("div", "", "font-size:24px;line-height:30px;font-weight:500;color:rgba(255,255,255,.8);margin-bottom:8px;flex:none", [N.stale ? N.name + ". Not updated lately" : N.name])].concat(stories)));
+  }
   // How many headlines: "auto" as many as fit, or 1 or 2, which always show (a design's older 3 or 4 is 2)
   function newsWant(o, env) { var w = setting(o, env, "count"); return w === "auto" || w === undefined || w === null || !isFinite(+w) || +w < 1 ? 0 : Math.min(2, Math.round(+w)); }
   R.news = function (root, o, b, env) {
@@ -3072,6 +3156,7 @@
     if (!N) return;
     if (!N.items.length) return webEmpty(root, b, "info", WEB_WORDS.news[2], "", WEB_SHORT.news[2]);
     var want = newsWant(o, env), n = want || clamp(Math.floor((b.h - 70) / 110), 1, 5);
+    if (op(o).sums) return newsStories(root, N, a, want || 2);
     // the number asked for fills the box: each headline as big as its share of the room allows
     var size = want ? clamp(((b.h - 48 - 54) / want - 40) / (3 * 1.22), 25, 40) : 29;
     webBody(root, a, [webHead("info", N.name, a), N.stale ? line("Not updated lately", 24, "color:var(--sub)", a, 3) : N.from && b.h >= 300 ? line(tl("From {source}", { source: N.from }), 24, "color:var(--sub)", a, 3) : null, E("div", "", "height:14px;flex:none")].concat(N.items.slice(0, n).map(function (x, i) { return headline(x, a, i === 0, size, !!want, !!op(o).sums); })));
@@ -3192,9 +3277,40 @@
       fitT(E("div", "", WRAP + "font-size:29px;line-height:1.2;font-weight:680", [x.name])), withPrice ? fitT(E("div", "", WRAP + "font-size:24px;line-height:1.25;color:var(--sub)", [WW ? WW.price(x) : String(x.price)])) : null]),
       moveChip(x)]), first ? 1 : 2);
   }
+  var TICK_UP = "M7 7h10v10M7 17L17 7", TICK_DOWN = "m7 7l10 10m0-10v10H7";
+  function tickMove(x) {
+    var pt = x.unit === "pt" && x.delta !== null && x.delta !== undefined, v = pt ? x.delta : x.change;
+    if (v === null || v === undefined || !isFinite(v)) return { text: "", dir: 0 };
+    var sign = v > 0 ? "+" : v < 0 ? "\u2212" : "";
+    return { text: sign + Math.abs(v).toFixed(pt ? 2 : 1) + (pt ? " pt" : "%"), dir: v > 0 ? 1 : v < 0 ? -1 : 0 };
+  }
+  function marketWords(d) {
+    var wd = d.getDay(), m = d.getHours() * 60 + d.getMinutes();
+    try {
+      var parts = {}, f = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "numeric", hour12: false });
+      f.formatToParts(d).forEach(function (p) { parts[p.type] = p.value; });
+      wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(parts.weekday); m = (+parts.hour % 24) * 60 + +parts.minute;
+    } catch (e) {}
+    if (wd === 0 || wd === 6) return "Markets closed";
+    return m < 570 ? "Before the open" : m < 960 ? "Markets open" : "After the close";
+  }
+  function tickerLook(root, V, o, env) {
+    var up = "#8fe3a8", down = "#ffc6ba", shade = "text-shadow:0 2px 18px rgba(0,0,0,.42),0 1px 2px rgba(0,0,0,.3)";
+    root.style.padding = "0";
+    var rows = V.quotes.slice(0, 6).map(function (x) {
+      var mv = tickMove(x), col = mv.dir > 0 ? up : mv.dir < 0 ? down : "rgba(255,255,255,.8)";
+      return E("div", "cw-tick", "display:flex;justify-content:space-between;align-items:center;font-size:24px;line-height:36px;white-space:nowrap;flex:none", [
+        E("span", "", "font-weight:500;color:rgba(255,255,255,.92);overflow:hidden;text-overflow:ellipsis;min-width:0", [x.name]),
+        E("span", "", "display:flex;align-items:center;font-weight:700;margin-left:16px;flex:none;color:" + col, [mv.dir ? line24(mv.dir > 0 ? TICK_UP : TICK_DOWN, 22, col) : null, E("span", "", "margin-left:6px", [mv.text])])]);
+    });
+    var cap = setting(o, env, "label") || marketWords(now());
+    add(root, E("div", "cw-col", "height:100%;justify-content:flex-start;text-align:left;" + shade, [
+      E("div", "", "font-size:23px;line-height:30px;font-weight:500;color:rgba(255,255,255,.8);margin-bottom:6px;flex:none", [V.stale ? "Not updated lately" : cap])].concat(rows)));
+  }
   R.stocks = function (root, o, b, env) {
     var V = stocksOf(root, o, b, env), a = alignOf(o);
     if (!V) return;
+    if (setting(o, env, "look") === "ticker") return tickerLook(root, V, o, env);
     var n = clamp(Math.floor((b.h - 70) / 92), 1, 6);
     webBody(root, a, [webHead(null, V.name, a), V.stale ? line("Not updated lately", 24, "color:var(--sub)", a, 3) : V.none ? line(V.none, 24, "color:var(--sub)", a, 3) : null, E("div", "", "height:12px;flex:none")].concat(V.quotes.slice(0, n).map(function (x, i) { return quoteRow(x, a, V.price, i === 0); })));
   };
@@ -3335,6 +3451,18 @@
   };
   var QNAMES = { sleep: ["sleep-timer", "Sleep timer"], picture: ["picture", "Picture"], look: ["picture", "Look"], soundscape: ["rain", "Soundscape"], screen_off: ["power", "Screen off"],
     headphones: ["headphones", "Headphones"], input: ["input", "Input"], bluetooth: ["bluetooth", "Bluetooth"], network: ["wifi", "Network"], tvsettings: ["settings", "TV settings"], screensaver: ["picture", "Screensaver"] };
+  var PILL_WORDS = { sleep: ["M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401", "Sleep"],
+    soundscape: ["M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2", "Sounds"] };
+  function quickPills(root, ids, b, align) {
+    var hgt = clamp(b.h, 56, 96);
+    root.style.padding = "0";
+    add(root, E("div", "cw-row", "height:100%;align-items:center;justify-content:" + (align === "left" ? "flex-start" : align === "center" ? "center" : "flex-end"), ids.map(function (id, i) {
+      var nm = QNAMES[id] || ["settings", id], pw = PILL_WORDS[id];
+      var bt = E("div", "cw-row", "flex:none;align-items:center;height:" + px(hgt) + ";padding:0 30px 0 24px;border-radius:999px;font-size:26px;font-weight:600;white-space:nowrap;color:#fff;background:rgba(16,16,20,.42);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16);" + (i ? "margin-left:14px" : ""), [
+        pw ? line24(pw[0], 32, "#fff") : ic(nm[0], 32, "#fff"), E("span", "", "margin-left:14px", [pw ? pw[1] : nm[1]])]);
+      return stop(bt, "quick", id, nm[1]);
+    })));
+  }
   // TV settings (Phase 3 item 17): one small tile, a gear and its words; OK opens the TV's own settings
   // (picture, sound, Wi-Fi and apps), the same as the quick button and the app in a folder
   R.tvsettings = function (root, o, b, env) {
@@ -3352,6 +3480,7 @@
     var can = !env.demo && !env.designer ? dataOf(env).quickCan : null;
     if (Object.prototype.toString.call(can) === "[object Array]") mine = mine.filter(function (x) { return can.indexOf(x) >= 0; });
     var ids = mine.length ? mine : (!env.demo && dataOf(env).quick && dataOf(env).quick.length ? dataOf(env).quick : ["sleep", "picture", "input"]);
+    if (setting(o, env, "look") === "pills") return quickPills(root, ids, b, q.align);
     var s = clamp(b.h, 60, 96), gap = 24, n = Math.max(1, Math.min(ids.length, Math.floor((b.w + gap) / (s + gap))));
     add(root, E("div", "cw-row", "height:100%;justify-content:" + (q.align === "left" ? "flex-start" : q.align === "right" ? "flex-end" : "center"), ids.slice(0, n).map(function (id, i) {
       var nm = QNAMES[id] || ["settings", id];
@@ -3592,6 +3721,7 @@
   CR.stocks = function (root, o, b, env) {
     var V = stocksOf(root, o, b, env), a = alignOf(o), WW = window.CouchWidgetWeb;
     if (!V) return;
+    if (setting(o, env, "look") === "ticker") return tickerLook(root, V, o, env);
     var x = V.quotes[0];
     if (b.w < 300) {
       return webBody(root, a, [line(WW ? WW.change(x) || "0%" : "", 44, "font-weight:740;color:" + upDown(x.change), a), line(x.name, 25, "font-weight:650;margin-top:4px", a),
