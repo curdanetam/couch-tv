@@ -299,7 +299,7 @@
   function price(q) {
     if (!q || q.price === null || q.price === undefined) return "";
     var p = q.price;
-    if (q.kind === "fx") return p.toFixed(4);
+    if (q.kind === "fx") return p >= 100 ? thousands(p, 0) : p >= 10 ? p.toFixed(2) : p.toFixed(4);
     if (q.kind === "index") return thousands(p, p >= 1000 ? 0 : 2);
     var sign = q.currency === "AUD" || !q.currency ? "$" : q.currency === "USD" ? "US$" : q.currency + " ";
     return sign + thousands(p, p >= 1000 ? 0 : 2);

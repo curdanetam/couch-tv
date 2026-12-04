@@ -19,6 +19,7 @@ ok(Q["^AXJO"].name === "ASX 200" && Q["AUDUSD=X"].name === "AUD/USD" && Q["BTC-A
 ok(Q["^AXJO"].kind === "index" && Q["AUDUSD=X"].kind === "fx" && Q["BTC-AUD"].kind === "crypto" && Q["BHP.AX"].kind === "share", "what each one is");
 ok(Object.keys(Q).every((s) => typeof Q[s].price === "number" && typeof Q[s].change === "number" && Q[s].points.length > 10), "a price, today's move and today's line for each");
 ok(WW.price(Q["^AXJO"]) === "8,822" && WW.price(Q["AUDUSD=X"]) === "0.6726" && WW.price(Q["BHP.AX"]) === "$54.34" && WW.price(Q["BTC-AUD"]) === "$96,121", "prices the way people say them");
+ok(WW.price({ kind: "fx", price: 3912.45 }) === "3,912" && WW.price({ kind: "fx", price: 18.4321 }) === "18.43", "big exchange rates read as whole pesos");
 ok(WW.change(Q["BHP.AX"]) === "-0.07%" && WW.change({ change: 1.5 }) === "+1.50%" && WW.change({ change: 0 }) === "0.00%" && WW.change({ change: null }) === "", "the move with its sign");
 ok(Math.abs(Q["BHP.AX"].change - (54.34 - 54.38) / 54.38 * 100) < 0.01, "the move is from yesterday's close");
 ok(Object.keys(WW.parseSpark("not json").quotes).length === 0 && Object.keys(WW.parseSpark({ spark: { result: [{ symbol: "<b>", response: [{ meta: { regularMarketPrice: 1 } }] }, { symbol: "X.AX", response: [{ meta: {} }] }] } }).quotes).length === 0, "nothing from rubbish, a bad symbol or no price");

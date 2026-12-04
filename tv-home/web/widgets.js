@@ -1054,19 +1054,6 @@
     live(root, 1000, function () { tEl.textContent = clockParts(nowIn(o, env), o, env).t; });
   };
   var GLASS = ["night", "fog", "golden", "dawn", "water"];
-  function screenAt(n) {
-    var x = 0, y = 0;
-    for (var e = n; e; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
-    return { x: x, y: y };
-  }
-  function glassAnchor(tEl) {
-    var tries = 0, go = function () {
-      if (!tEl.isConnected) { if (++tries < 30) setTimeout(go, 100); return; }
-      var at = screenAt(tEl);
-      tEl.style.backgroundPosition = px(-at.x) + " " + px(-at.y);
-    };
-    setTimeout(go, 0);
-  }
   R.glassclock = function (root, o, b, env) {
     // Glass from: a scene picked for this widget, else the home's scene now
     var pick = setting(o, env, "scene"), sc = GLASS.indexOf(pick) >= 0 ? pick : GLASS.indexOf(dataOf(env).scene) >= 0 ? dataOf(env).scene : "night";
@@ -1076,7 +1063,6 @@
       "color:rgba(255,255,255,.88);background-image:url(" + CW.base + "backgrounds/scene-" + sc + "-glass.jpg);background-size:1920px 1080px;background-position:center;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;" +
       "filter:drop-shadow(0 8px 30px rgba(0,0,0,.25))", [p.t]);
     add(root, E("div", "cw-col", "height:100%;justify-content:center;align-items:" + (al === "left" ? "flex-start" : al === "right" ? "flex-end" : "stretch"), [tEl]));
-    glassAnchor(tEl);
     live(root, 1000, function () { tEl.textContent = clockParts(nowIn(o, env), o, env).t; });
   };
   R.analog = function (root, o, b, env, sh) {
@@ -3302,11 +3288,14 @@
   function tickerLook(root, V, o, env) {
     var up = "#8fe3a8", down = "#ffc6ba", shade = "text-shadow:0 2px 18px rgba(0,0,0,.42),0 1px 2px rgba(0,0,0,.3)";
     root.style.padding = "0";
+    var WW = window.CouchWidgetWeb, priced = V.price && WW;
     var rows = V.quotes.slice(0, 6).map(function (x) {
       var mv = tickMove(x), col = mv.dir > 0 ? up : mv.dir < 0 ? down : "rgba(255,255,255,.8)";
+      var level = priced ? (x.unit === "pt" ? x.price.toFixed(2) + "%" : WW.price(x)) : "";
       return E("div", "cw-tick", "display:flex;justify-content:space-between;align-items:center;font-size:24px;line-height:36px;white-space:nowrap;flex:none", [
-        E("span", "", "font-weight:500;color:rgba(255,255,255,.92);overflow:hidden;text-overflow:ellipsis;min-width:0", [x.name]),
-        E("span", "", "display:flex;align-items:center;font-weight:700;margin-left:16px;flex:none;color:" + col, [mv.dir ? line24(mv.dir > 0 ? TICK_UP : TICK_DOWN, 22, col) : null, E("span", "", "margin-left:6px", [mv.text])])]);
+        E("span", "", "font-weight:500;color:rgba(255,255,255,.92);overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1" + (priced ? ";font-size:22px" : ""), [x.name]),
+        priced ? E("span", "", "font-weight:650;font-size:22px;color:#ffffff;margin-left:12px;flex:none;font-variant-numeric:tabular-nums", [level]) : null,
+        E("span", "", "display:flex;align-items:center;justify-content:flex-end;font-weight:700;margin-left:14px;flex:none;color:" + col + (priced ? ";min-width:80px;font-size:20px" : ""), [!priced && mv.dir ? line24(mv.dir > 0 ? TICK_UP : TICK_DOWN, 22, col) : null, E("span", "", priced ? "" : "margin-left:6px", [mv.text])])]);
     });
     var cap = setting(o, env, "label") || marketWords(now());
     add(root, E("div", "cw-col", "height:100%;justify-content:flex-start;text-align:left;" + shade, [
