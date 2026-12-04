@@ -4045,7 +4045,7 @@
   // picture mode only exists where the bridge says this TV supports it
   var sleepEnds = null, picMode = null, picCanSet = false, picShown = false, picBusy = false, picModes = null;
   var btShown = false;   // the bridge can open the Bluetooth screen on this TV (GET /api/bluetooth-audio)
-  var qi = 0, menuI = 0, noteTimer = null, quickReady = false, quickEls = [];
+  var qi = 0, menuI = 0, menuFrom = "quick", noteTimer = null, quickReady = false, quickEls = [];
 
   function note(text) {
     clearTimeout(noteTimer);
@@ -4276,11 +4276,18 @@
   function openMenu() {
     var m = minutesLeft();
     menuI = m ? SLEEP_CHOICES.length - 1 : 1;   // a timer is running: start on Off; otherwise 30 min
+    if (zone !== "menu") menuFrom = zone;
     zone = "menu";
     var menu = $("sleep-menu"), btn = $("q-sleep");
     menu.classList.add("on");
     renderMenu();
-    if (btn) {
+    var pill = document.documentElement.classList.contains("cd-wmode") && document.querySelector('.cw [data-act="quick"][data-arg="sleep"]');
+    if (pill) {
+      var qb = $("quick").getBoundingClientRect(), pb = pill.getBoundingClientRect();
+      menu.style.left = "auto";
+      menu.style.right = (qb.right - pb.right) + "px";
+      menu.style.top = (pb.bottom - qb.top + 12) + "px";
+    } else if (btn) {
       var rtl = (document.documentElement.dir === "rtl" || document.documentElement.getAttribute("dir") === "rtl");
       if (rtl) {
         menu.style.right = "auto";
@@ -4296,7 +4303,8 @@
     menu.classList.remove("on");
     menu.style.left = "";
     menu.style.right = "";
-    zone = "quick";
+    menu.style.top = "";
+    zone = menuFrom;
   }
   function setSleep(minutes) {
     closeMenu();

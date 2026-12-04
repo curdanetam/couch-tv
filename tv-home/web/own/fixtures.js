@@ -341,25 +341,25 @@
   }
 
   function crestNode(side, at) {
-    var box = el("div", "width:56px;height:56px;flex:none;" + at);
+    var box = el("div", "width:68px;height:68px;flex:none;" + at);
     if (side.crest) {
       var img = document.createElement("img");
       img.src = side.crest;
       img.alt = "";
-      img.style.cssText = "width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))";
+      img.style.cssText = "width:68px;height:68px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))";
       box.appendChild(img);
     }
     return box;
   }
 
-  var NAME = "font-size:28px;line-height:34px;font-weight:700;color:#ffffff;";
-  var BIG = "font-size:32px;line-height:38px;font-weight:750;letter-spacing:-0.01em;color:#ffffff;" + NUM;
+  var NAME = "font-size:31px;line-height:38px;font-weight:700;color:#ffffff;";
+  var BIG = "font-size:36px;line-height:44px;font-weight:750;letter-spacing:-0.01em;color:#ffffff;" + NUM;
 
   function mainRow(card) {
-    var row = el("div", "margin-top:4px;height:56px;display:flex;align-items:center");
+    var row = el("div", "margin-top:8px;height:68px;display:flex;align-items:center");
     if (card.kind === "event") {
       var ev = el("div", "flex:1 1 0;min-width:0;display:flex;align-items:center");
-      var mark = el("div", "width:56px;height:56px;flex:none;border-radius:14px;background:rgba(255,255,255,0.10);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.10);display:flex;align-items:center;justify-content:center;margin-right:18px;color:#ffffff");
+      var mark = el("div", "width:68px;height:68px;flex:none;border-radius:16px;background:rgba(255,255,255,0.10);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,0.10);display:flex;align-items:center;justify-content:center;margin-right:18px;color:#ffffff");
       mark.innerHTML = card.icon === "trophy" ? TROPHY : FLAG;
       ev.appendChild(mark);
       ev.appendChild(el("div", CLIP + NAME, card.title));
@@ -370,12 +370,12 @@
     var crests = card.kind === "match";
     var home = el("div", "flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:flex-end");
     home.appendChild(el("span", CLIP + NAME, card.home.name));
-    if (crests) home.appendChild(crestNode(card.home, "margin-left:14px"));
+    if (crests) home.appendChild(crestNode(card.home, "margin-left:18px"));
     var away = el("div", "flex:1 1 0;min-width:0;display:flex;align-items:center");
-    if (crests) away.appendChild(crestNode(card.away, "margin-right:14px"));
+    if (crests) away.appendChild(crestNode(card.away, "margin-right:18px"));
     away.appendChild(el("span", CLIP + NAME, card.away.name));
     row.appendChild(home);
-    row.appendChild(el("div", "flex:none;width:184px;text-align:center;white-space:nowrap;" + BIG, bigOf(card)));
+    row.appendChild(el("div", "flex:none;width:220px;text-align:center;white-space:nowrap;" + BIG, bigOf(card)));
     row.appendChild(away);
     return row;
   }
@@ -383,7 +383,7 @@
   function calm() { return !!(root.matchMedia && root.matchMedia("(prefers-reduced-motion: reduce)").matches); }
 
   function slideLook(on, solo) {
-    var pos = "position:absolute;left:28px;right:28px;top:" + (solo ? 21 : 28) + "px;bottom:" + (solo ? 21 : 14) + "px;";
+    var pos = "position:absolute;left:28px;right:28px;top:" + (solo ? 14 : 22) + "px;bottom:14px;display:flex;flex-direction:column;justify-content:center;";
     if (calm()) return pos + "opacity:" + (on ? 1 : 0) + ";transition:opacity 300ms linear";
     return pos + (on ? "opacity:1;transform:none;transition:opacity 400ms " + ENTER + " 120ms,transform 400ms " + ENTER + " 120ms"
       : "opacity:0;transform:translateY(8px);transition:opacity 200ms ease-in,transform 200ms ease-in");

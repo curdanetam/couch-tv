@@ -170,7 +170,6 @@ html:not(.lighter):not(.glass-lite) .cw-ink-liquid.cw-lq-on > :not(.cw-bg) * {
 .cw.cw-focus { outline: 6px solid var(--focus); outline-offset: 6px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45); }
 .cw-bare.cw-focus { outline-offset: 10px; border-radius: 28px; }
 .cw-ifocus { outline: 5px solid var(--focus); outline-offset: 5px; }
-.cw .cw-app.cw-ifocus { -webkit-transform: scale(1.06); transform: scale(1.06); }
 .cw .cw-banner.cw-ifocus, .cw .cw-kwtile.cw-ifocus { outline: none; box-shadow: 0 0 0 3px rgba(12, 10, 14, 0.95), 0 0 0 7px #fff, 0 18px 40px rgba(0, 0, 0, 0.5) !important; }
 
 /* widget mode: the design's widgets are the home, the home's own parts step aside (design.js), the weather line a
@@ -179,6 +178,9 @@ html.cd-wmode header.top, html.cd-wmode #cd-weather, html.cd-wmode .scrim, html.
 html.cd-wmode:not(.expanded) #apps-section { visibility: hidden !important; }
 html.cd-wmode.expanded #cd-front, html.cd-wmode.expanded #cd-back { visibility: hidden; }
 html.cd-wmode #grid .app.focus { outline: none; }
+html.cd-wmode #qbtns { visibility: hidden !important; }
+html.cd-wmode header.top:has(#sleep-menu.on) { z-index: 57; }
+html.cd-wmode .sleep-menu, html.cd-wmode.glass .sleep-menu { background: rgba(20, 20, 24, 0.96); }
 
 /* the folder opened full screen, and the hold OK menu */
 .cw-sheet { position: fixed; left: 0; top: 0; width: 1920px; height: 1080px; -webkit-transform-origin: 0 0; transform-origin: 0 0; z-index: 60;
@@ -218,16 +220,14 @@ html.cd-wmode #grid .app.focus { outline: none; }
 .cw-appsheet .cw-as-hint span { margin-right: 48px; }
 .cw-appsheet .cw-as-hint b { color: #fff; font-weight: 720; }
 /* the Settings button on a design (design.js gearChip): top right on every design, so settings are always
-   one press away; it grows into a labelled pill while it has the focus */
+   one press away */
 .cw-gearchip { display: none; position: fixed; top: 28px; right: 28px; z-index: 58; height: 64px; min-width: 64px; padding: 0 12px; box-sizing: border-box;
   border-radius: 32px; background: rgba(10, 10, 14, 0.62); color: #fff; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
   box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.28); font: 650 26px "Inter", sans-serif; white-space: nowrap; }
 html.cd-wmode .cw-gearchip { display: -webkit-flex; display: flex; }
 html.cd-wmode.expanded .cw-gearchip, html.setting .cw-gearchip { display: none; }
 .cw-gearchip svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; -webkit-flex: none; flex: none; }
-.cw-gearchip .cw-gearchip-t { display: none; margin: 0 10px 0 10px; }
 .cw-gearchip.cw-focus { background: #fff; color: #111; box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.45); -webkit-transform: none !important; transform: none !important; }
-.cw-gearchip.cw-focus .cw-gearchip-t { display: inline; }
 /* no clear spot on this design (design.js placeGear): hidden until the remote reaches it, so it covers nothing */
 .cw-gearchip.cw-gear-tuck { opacity: 0; }
 .cw-gearchip.cw-gear-tuck.cw-focus { opacity: 1; }

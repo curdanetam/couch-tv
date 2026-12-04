@@ -65,39 +65,38 @@
   function overflows(node) {
     var last = node.lastElementChild;
     if (!last) return false;
-    var pad = parseFloat(getComputedStyle(node).paddingBottom) || 0;
-    return last.getBoundingClientRect().bottom > node.getBoundingClientRect().bottom - pad + 1;
+    var box = node.getBoundingClientRect(), k = root.CouchDay.scaleOf(node, box);
+    var pad = (parseFloat(getComputedStyle(node).paddingBottom) || 0) * k;
+    return last.getBoundingClientRect().bottom > box.bottom - pad + k;
+  }
+
+  function sized(summary, size) {
+    summary.style.fontSize = size + "px";
+    summary.style.lineHeight = Math.round(size * 1.36) + "px";
   }
 
   function fit(node, summary) {
     var size = 28;
-    while (overflows(node) && size > 23) {
-      size -= 1;
-      summary.style.fontSize = size + "px";
-      summary.style.lineHeight = Math.round(size * 1.36) + "px";
-    }
+    while (overflows(node) && size > 22) sized(summary, --size);
     var rows = [].slice.call(node.querySelectorAll(".cd-brief-row"));
-    var lh = 42;
+    var lh = 42, rowSize = 27;
     while (overflows(node) && lh > 32) {
       lh -= 2;
-      rows.forEach(function (r) { r.style.lineHeight = lh + "px"; });
+      rowSize = Math.max(22, rowSize - 1);
+      rows.forEach(function (r) { r.style.lineHeight = lh + "px"; r.style.fontSize = rowSize + "px"; });
     }
-    if (!overflows(node)) return;
-    var line = parseFloat(summary.style.lineHeight) || 38;
-    var spare = node.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(node).paddingBottom) || 0) - node.lastElementChild.getBoundingClientRect().bottom;
-    var lines = Math.max(3, Math.floor((summary.getBoundingClientRect().height + spare) / line));
-    summary.style.cssText += ";display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:" + lines + ";overflow:hidden;max-height:" + lines * line + "px";
     var more = null, hidden = 0;
-    while (overflows(node) && rows.length) {
+    while (overflows(node) && rows.length > 1) {
       var gone = rows.pop();
       gone.parentNode.removeChild(gone);
       hidden += 1;
       if (!more) {
-        more = el("div", "color:" + SUB + ";font-size:24px;line-height:" + lh + "px;font-weight:500;padding-left:38px");
+        more = el("div", "color:" + SUB + ";font-size:22px;line-height:" + lh + "px;font-weight:500;padding-left:38px");
         node.lastElementChild.appendChild(more);
       }
       more.textContent = "+" + hidden + " more";
     }
+    while (overflows(node) && size > 20) sized(summary, --size);
   }
 
   function render(root_, o, b, env) {

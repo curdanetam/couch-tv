@@ -178,7 +178,13 @@
     while (last && last.lastElementChild && getComputedStyle(last).flexGrow !== "0") last = last.lastElementChild;
     if (!last) return 0;
     var pad = parseFloat(getComputedStyle(node).paddingBottom) || 0;
-    return last.getBoundingClientRect().bottom - node.getBoundingClientRect().top + pad;
+    var box = node.getBoundingClientRect();
+    return (last.getBoundingClientRect().bottom - box.top) / scaleOf(node, box) + pad;
+  }
+
+  function scaleOf(node, box) {
+    var r = box || node.getBoundingClientRect();
+    return node.offsetHeight > 0 && r.height > 0 ? r.height / node.offsetHeight : 1;
   }
 
   function whenShown(root) {
@@ -229,7 +235,7 @@
 
   root.addEventListener("couchday", redrawAll);
 
-  root.CouchDay = {
+  root.CouchDay = { scaleOf: scaleOf,
     start: start,
     mount: mount,
     hug: hug,

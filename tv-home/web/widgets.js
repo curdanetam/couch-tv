@@ -1765,12 +1765,13 @@
     root.style.textAlign = "left";
     root.style.alignItems = "flex-start";
     var W = Math.max(b.w, root.clientWidth);
-    var labelH = q.label === "" ? 0 : 38, gap = 20, tw = 256, n = clamp(q.shows || 3, 1, Math.min(5, list.length, Math.max(1, Math.floor((W + gap) / (tw + gap)))));
+    var labelH = q.label === "" ? 0 : 38, gap = 20, want = clamp(q.shows || 3, 1, 5), tw = Math.min(256, Math.floor((W - (want - 1) * gap) / want)), th = Math.round(tw * 124 / 256);
+    var n = clamp(want, 1, Math.min(5, list.length, Math.max(1, Math.floor((W + gap) / (tw + gap)))));
     var shade = "text-shadow:0 2px 14px rgba(0,0,0,.55)", clip = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;";
     add(root, [labelH ? E("div", "", "font-size:24px;line-height:30px;font-weight:500;color:rgba(255,255,255,.8);margin-bottom:8px;flex:none;text-shadow:0 2px 18px rgba(0,0,0,.42)", [q.label || "Keep watching"]) : null,
       E("div", "cw-row", "flex:none;align-items:flex-start", list.slice(0, n).map(function (s, i) {
         var icon = !s.art && s.app ? iconUrl(s.app, env, 72) : null;
-        var art = E("div", "cw-kwtile", "position:relative;overflow:hidden;width:" + px(tw) + ";height:124px;border-radius:14px;display:flex;align-items:center;justify-content:center;" +
+        var art = E("div", "cw-kwtile", "position:relative;overflow:hidden;width:" + px(tw) + ";height:" + px(th) + ";border-radius:14px;display:flex;align-items:center;justify-content:center;" +
           (s.art ? "background:#222 " + cssImg(s.art) + " center/cover no-repeat;" : "background:rgba(14,14,20,.62);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);") +
           "box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14),0 14px 30px rgba(0,0,0,.32)", [
           icon ? E("span", "", "display:block;width:72px;height:72px;border-radius:16px;flex:none;background:#222 center/cover;background-image:" + cssImg(icon)) : null,
@@ -1976,15 +1977,23 @@
     var n = E("div", "cw-app cw-banner", "width:" + px(w) + ";height:" + px(hgt) + ";border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;background:" + look[0] + ";box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.12),0 10px 26px rgba(0,0,0,.35)", [face]);
     return stop(n, "app", pkg, name);
   }
-  function bannerDock(root, list, b, env) {
-    var hgt = Math.min(78, b.h), w = Math.round(hgt * 176 / 78), gap = 20, room = Math.max(1, Math.floor((b.w + gap) / (w + gap)));
+  function bannerMore(w, hgt) {
+    var n = E("div", "cw-app cw-banner cw-more", "width:" + px(w) + ";height:" + px(hgt) + ";border-radius:16px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;background:rgba(14,14,20,.62);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.18),0 10px 26px rgba(0,0,0,.35);color:#fff",
+      [ic("more", Math.round(hgt * 0.36), "#fff"), E("span", "", "margin-left:12px;font-size:" + px(Math.round(hgt * 0.31)) + ";font-weight:650;white-space:nowrap", [tl("All apps")])]);
+    return stop(n, "more", "", "All apps");
+  }
+  function bannerDock(root, list, b, env, more) {
+    var hgt = Math.min(78, b.h), w = Math.round(hgt * 176 / 78), gap = 20, room = Math.max(1, Math.floor((b.w + gap) / (w + gap)) - (more ? 1 : 0));
     root.style.padding = "0";
-    add(root, E("div", "cw-row", "width:100%;height:100%;align-items:center;justify-content:center", list.slice(0, room).map(function (p, i) { var n = bannerNode(p, w, hgt, env); if (i) n.style.marginLeft = px(gap); return n; })));
+    var tiles = list.slice(0, room).map(function (p) { return bannerNode(p, w, hgt, env); });
+    if (more) tiles.push(bannerMore(w, hgt));
+    tiles.forEach(function (n, i) { if (i) n.style.marginLeft = px(gap); });
+    add(root, E("div", "cw-row", "width:100%;height:100%;align-items:center;justify-content:center", tiles));
   }
   R.dock = function (root, o, b, env) {
     var q = op(o), list = appsFor(o, env, 12), named = (q.apps || []).length > 0;
     if (!list.length && !canAdd(env)) return noApps(root, b, (q.apps || []).length);
-    if (setting(o, env, "banners") === true && list.length) return bannerDock(root, list, b, env);
+    if (setting(o, env, "banners") === true && list.length) return bannerDock(root, list, b, env, setting(o, env, "more") !== false);
     var a = Math.min(112, b.h - 40), gap = 30, cap = Math.max(1, Math.floor((b.w - 40 + gap) / (a + gap))), more = setting(o, env, "more") !== false;
     var room = Math.max(1, cap - (more ? 1 : 0));
     // one row by design; apps past what fits are never dropped without a word: a "+3" place opens them
@@ -3444,13 +3453,14 @@
       q.sub ? ((o.style || {}).accent ? E("div", "", "margin-top:16px;display:inline-block;padding:10px 24px;border-radius:30px;background:#fff;font-size:32px;font-weight:760;color:" + o.style.accent, [q.sub]) : (short ? one1("cw-t23", "margin-top:6px;font-weight:650;color:var(--sub)" + sh, q.sub) : E("div", "cw-t29", "margin-top:14px;font-weight:650;color:var(--sub)" + sh, [q.sub]))) : null]));
   };
   var QNAMES = { sleep: ["sleep-timer", "Sleep timer"], picture: ["picture", "Picture"], look: ["picture", "Look"], soundscape: ["rain", "Soundscape"], screen_off: ["power", "Screen off"],
-    headphones: ["headphones", "Headphones"], input: ["input", "Input"], bluetooth: ["bluetooth", "Bluetooth"], network: ["wifi", "Network"], tvsettings: ["settings", "TV settings"], screensaver: ["picture", "Screensaver"] };
+    headphones: ["headphones", "Headphones"], input: ["input", "Input"], bluetooth: ["bluetooth", "Bluetooth"], network: ["wifi", "Network"], tvsettings: ["settings", "TV settings"], screensaver: ["picture", "Screensaver"], home: ["settings", "Settings"] };
   var PILL_WORDS = { sleep: ["M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401", "Sleep"],
     soundscape: ["M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2", "Sounds"] };
   function quickPills(root, ids, b, align) {
     var hgt = clamp(b.h, 56, 96);
     root.style.padding = "0";
     add(root, E("div", "cw-row", "height:100%;align-items:center;justify-content:" + (align === "left" ? "flex-start" : align === "center" ? "center" : "flex-end"), ids.map(function (id, i) {
+      if (id === "home") return stop(E("div", "cw-row", "flex:none;align-items:center;justify-content:center;width:" + px(hgt) + ";height:" + px(hgt) + ";border-radius:999px;color:#fff;background:rgba(16,16,20,.42);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16);" + (i ? "margin-left:14px" : ""), [ic("settings", 34, "#fff")]), "gear", "", "Settings");
       var nm = QNAMES[id] || ["settings", id], pw = PILL_WORDS[id];
       var bt = E("div", "cw-row", "flex:none;align-items:center;height:" + px(hgt) + ";padding:0 30px 0 24px;border-radius:999px;font-size:26px;font-weight:600;white-space:nowrap;color:#fff;background:rgba(16,16,20,.42);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.16);" + (i ? "margin-left:14px" : ""), [
         pw ? line24(pw[0], 32, "#fff") : ic(nm[0], 32, "#fff"), E("span", "", "margin-left:14px", [pw ? pw[1] : nm[1]])]);
@@ -3472,7 +3482,7 @@
     mine = Object.prototype.toString.call(mine) === "[object Array]" ? mine.filter(function (x) { return !!QNAMES[x]; }).slice(0, 6) : [];
     // on a TV, only the buttons this TV can do (app.js data().quickCan)
     var can = !env.demo && !env.designer ? dataOf(env).quickCan : null;
-    if (Object.prototype.toString.call(can) === "[object Array]") mine = mine.filter(function (x) { return can.indexOf(x) >= 0; });
+    if (Object.prototype.toString.call(can) === "[object Array]") mine = mine.filter(function (x) { return x === "home" || can.indexOf(x) >= 0; });
     var ids = mine.length ? mine : (!env.demo && dataOf(env).quick && dataOf(env).quick.length ? dataOf(env).quick : ["sleep", "picture", "input"]);
     if (setting(o, env, "look") === "pills") return quickPills(root, ids, b, q.align);
     var s = clamp(b.h, 60, 96), gap = 24, n = Math.max(1, Math.min(ids.length, Math.floor((b.w + gap) / (s + gap))));

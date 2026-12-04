@@ -37,9 +37,16 @@ const BRIEFS = {
     todos: [{ text: "Review supplier terms" }, { text: "Send the agenda" }, { text: "Pay the card" }], generated_at: "2026-12-04T20:00:00-05:00" }
 };
 
+const LONG_BRIEF = { for_date: "2026-12-04", edition: "morning",
+  summary: "Busy day with a full evening ahead. The morning starts with a strategy call at 10, then a clear afternoon, and a concert at 7 tonight with dinner still to book. The bachelor weekend needs locking today, the December invoice still needs sending, and the locker parcel is waiting for pickup. Free from 11 to 7, a good window for the invoice and the locker run.",
+  meetings: [{ time: "10:00 AM", label: "Strategy call" }, { time: "7:00 PM", label: "Concert" }],
+  day: [{ start: "10:00", end: "11:00", label: "Strategy call" }, { start: "19:00", end: "23:30", label: "Concert" }],
+  todos: [{ text: "Lock in the bachelor weekend" }, { text: "Send the December invoice" }, { text: "Confirm the concert ticket transfers" }, { text: "Pick up the locker parcel" }, { text: "Reply to the alumni volunteer email" }],
+  generated_at: "2026-12-04T07:00:00-05:00" };
+
 function briefReply(date) {
   if (state.brief === "none") return { status: 404, body: JSON.stringify({ error: "no brief" }) };
-  const b = BRIEFS[date];
+  const b = state.brief === "long" && date === LONG_BRIEF.for_date ? LONG_BRIEF : BRIEFS[date];
   if (!b) return { status: 404, body: JSON.stringify({ error: "no brief" }) };
   return { status: 200, body: JSON.stringify(b) };
 }
@@ -135,10 +142,10 @@ const design = JSON.parse(fs.readFileSync(DESIGN_FILE, "utf8"));
 const failures = [];
 const results = [];
 
-async function openHome({ name, when, guest, brief, espn }) {
+async function openHome({ name, when, guest, brief, espn, tv }) {
   state.brief = brief;
   state.espn = espn;
-  const context = await browser.newContext({ viewport: FRAME, timezoneId: TZ, locale: "en-US" });
+  const context = await browser.newContext(tv ? { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2, timezoneId: TZ, locale: "en-US" } : { viewport: FRAME, timezoneId: TZ, locale: "en-US" });
   const page = await context.newPage();
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push("pageerror: " + String(e)));
@@ -188,6 +195,37 @@ async function kindText(page, kind) {
   }, kind);
 }
 
+async function sleepMenuCheck(page, label) {
+  for (const key of ["ArrowUp", "ArrowUp", "ArrowUp", "ArrowUp"]) { await page.keyboard.press(key); await page.waitForTimeout(150); }
+  for (let n = 0; n < 6; n++) {
+    if (await page.evaluate(() => !!document.querySelector('.cw-ifocus[data-name="Sleep timer"]'))) break;
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(150);
+  }
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  const sleepOpen = await page.evaluate(() => document.getElementById("sleep-menu").classList.contains("on"));
+  const stockWhileOpen = await page.evaluate(() => [...document.querySelectorAll("#quick > *:not(#sleep-menu)")].filter((n) => n.getBoundingClientRect().width > 0 && getComputedStyle(n).visibility !== "hidden").map((n) => n.id || n.className));
+  const sleepSpot = await page.evaluate(() => {
+    const m = document.getElementById("sleep-menu").getBoundingClientRect(), p = document.querySelector('.cw-k-quick [data-arg="sleep"]').getBoundingClientRect();
+    const hit = document.elementFromPoint((m.left + m.right) / 2, m.bottom - 8);
+    return { below: m.top >= p.bottom - 1 && m.top <= p.bottom + 40, lined: Math.abs(m.right - p.right) <= 2, onTop: !!(hit && hit.closest("#sleep-menu")) };
+  });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+  const afterSleep = await page.evaluate(() => ({
+    menu: document.getElementById("sleep-menu").classList.contains("on"),
+    stockShown: [...document.querySelectorAll("#quick *")].filter((n) => n.getBoundingClientRect().width > 0 && getComputedStyle(n).visibility !== "hidden").map((n) => n.id || n.className),
+    design: (document.querySelector(".cw-ifocus") || {}).getAttribute ? document.querySelector(".cw-ifocus").getAttribute("data-name") : null
+  }));
+  check(label + " sleep menu opens under its pill and leaves nothing behind", () => {
+    assert.ok(sleepOpen, "OK on Sleep did not open the sleep menu");
+    assert.deepStrictEqual(stockWhileOpen, [], "stock quick buttons show behind the sleep menu: " + JSON.stringify(stockWhileOpen));
+    assert.deepStrictEqual(sleepSpot, { below: true, lined: true, onTop: true }, "sleep menu is not under the Sleep pill, on top: " + JSON.stringify(sleepSpot));
+    assert.deepStrictEqual(afterSleep, { menu: false, stockShown: [], design: "Sleep timer" }, JSON.stringify(afterSleep));
+  });
+}
+
 async function shot(page, name) {
   fs.mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: path.join(SHOTS, name + ".png"), fullPage: false });
@@ -225,8 +263,76 @@ check("carlos-0715 rain line", () => assert.ok(weatherText && (weatherText.index
 check("carlos-0715 news summaries", () => assert.ok(newsText && newsText.indexOf("Negotiators are still split") >= 0 && newsText.indexOf("Inflation is cooling") >= 0, "news shows no summary: " + newsText));
 check("carlos-0715 fixtures", () => assert.ok(fixturesText && fixturesText.indexOf("Real Madrid") >= 0, "fixtures missing Real Madrid"));
 check("carlos-0715 no sample chip", () => assert.ok(!/Sample data/.test(bodyText), "Sample data chip still shown"));
+const bottomRow = await carlos0715.page.evaluate(() => {
+  const tiles = [...document.querySelectorAll(".cw-k-keeprow .cw-kwtile")];
+  const card = document.querySelector(".cw-k-fixtures .cd-fixtures");
+  const keep = document.querySelector(".cw-k-keeprow .cw-row");
+  if (!tiles.length || !card || !keep) return null;
+  const t = tiles[0].getBoundingClientRect(), c = card.getBoundingClientRect(), k = keep.getBoundingClientRect();
+  return { tileTop: t.top, keepBottom: k.bottom, cardTop: c.top, cardBottom: c.bottom };
+});
+check("carlos-0715 keep watching and coming up share edges", () => {
+  assert.ok(bottomRow, "bottom row not found");
+  assert.ok(Math.abs(bottomRow.tileTop - bottomRow.cardTop) <= 2, "tops differ: " + JSON.stringify(bottomRow));
+  assert.ok(Math.abs(bottomRow.keepBottom - bottomRow.cardBottom) <= 4, "bottoms differ: " + JSON.stringify(bottomRow));
+});
+const allApps = await carlos0715.page.evaluate(() => [...document.querySelectorAll(".cw-k-dock .cw-more")].map((n) => n.textContent));
+const gear = await carlos0715.page.evaluate(() => ({ inBar: document.querySelectorAll('.cw-k-quick [data-act="gear"]').length, chip: !!document.querySelector(".cw-gearchip") }));
+check("carlos-0715 settings is a button in the top bar, no floating gear", () => assert.deepStrictEqual(gear, { inBar: 1, chip: false }, JSON.stringify(gear)));
+check("carlos-0715 dock has All apps", () => assert.deepStrictEqual(allApps, ["All apps"], "no All apps tile in the dock: " + JSON.stringify(allApps)));
+const grown = [];
+for (const key of ["ArrowUp", "ArrowUp", "ArrowRight", "ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "ArrowLeft", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowRight"]) {
+  await carlos0715.page.keyboard.press(key);
+  await carlos0715.page.waitForTimeout(250);
+  grown.push(...await carlos0715.page.evaluate(() => [...document.querySelectorAll(".cw-focus, .cw-ifocus")].map((n) => {
+    const r = n.getBoundingClientRect();
+    return { name: n.getAttribute("data-kind") || n.getAttribute("data-name") || n.className, transform: getComputedStyle(n).transform, w: Math.round(r.width), ow: n.offsetWidth };
+  }).filter((x) => x.transform !== "none" || Math.abs(x.w - x.ow) > 1)));
+}
+check("carlos-0715 focus never grows a widget", () => assert.deepStrictEqual(grown, [], "focused things scaled: " + JSON.stringify(grown.slice(0, 4))));
+await sleepMenuCheck(carlos0715.page, "carlos-0715");
+await carlos0715.page.keyboard.press("ArrowDown");
+await carlos0715.page.keyboard.press("ArrowDown");
+await carlos0715.page.keyboard.press("ArrowDown");
 await shot(carlos0715.page, "carlos-0715");
 await carlos0715.context.close();
+
+const longBrief = await openHome({ name: "carlos-long-brief", when: "2026-12-04T07:15:00-05:00", guest: false, brief: "long", espn: "pre" });
+await commonChecks(longBrief.page, "carlos-long-brief");
+const longFit = await longBrief.page.evaluate(() => {
+  const host = document.querySelector(".cw-k-brief");
+  const node = host && host.querySelector(".cd-brief");
+  const summary = node && node.children[1];
+  if (!summary) return null;
+  const nr = node.getBoundingClientRect(), last = node.lastElementChild.getBoundingClientRect();
+  return { text: summary.textContent, clipped: summary.scrollHeight > summary.clientHeight + 1, clamp: summary.style.webkitLineClamp || "", inside: last.bottom <= nr.bottom + 1, bottom: nr.bottom, font: parseFloat(getComputedStyle(summary).fontSize), body: node.textContent };
+});
+check("carlos-long-brief whole summary shown", () => {
+  assert.ok(longFit, "brief not found");
+  assert.ok(longFit.text.endsWith("the invoice and the locker run."), "summary text cut: " + longFit.text);
+  assert.ok(!longFit.clipped && !longFit.clamp, "summary clipped on screen");
+  assert.ok(longFit.inside, "brief content runs past its card");
+  assert.ok(longFit.bottom <= 718 + 1, "brief card runs into the bottom row: " + longFit.bottom);
+  assert.ok(longFit.font >= 22, "summary type smaller than 22px: " + longFit.font);
+});
+await shot(longBrief.page, "carlos-long-brief");
+await longBrief.context.close();
+
+const tvScale = await openHome({ name: "carlos-tv-scale", when: "2026-12-04T07:15:00-05:00", guest: false, brief: "long", espn: "pre", tv: true });
+const tvFit = await tvScale.page.evaluate(() => [["brief", "brief"], ["dayplan", "day"]].map(([k, c]) => {
+  const host = document.querySelector(".cw-k-" + k);
+  const node = host && host.querySelector(".cd-" + c);
+  if (!node || !node.lastElementChild) return { k, missing: true };
+  let last = node.lastElementChild;
+  while (last && last.lastElementChild) last = last.lastElementChild;
+  const nr = host.getBoundingClientRect(), lr = last.getBoundingClientRect();
+  return { k, last: last.textContent, lastBottom: Math.round(lr.bottom), cardBottom: Math.round(nr.bottom) };
+}));
+check("carlos-tv-scale cards hold their content on a 2x TV screen", () => tvFit.forEach((x) => assert.ok(!x.missing && x.lastBottom <= x.cardBottom, x.k + " content runs past its card: " + JSON.stringify(x))));
+await sleepMenuCheck(tvScale.page, "carlos-tv-scale");
+await tvScale.page.screenshot({ path: path.join(SHOTS, "carlos-tv-scale.png") });
+results.push("carlos-tv-scale");
+await tvScale.context.close();
 
 const guest0715 = await openHome({ name: "guest-0715", when: "2026-12-04T07:15:00-05:00", guest: true, brief: "morning", espn: "pre" });
 await commonChecks(guest0715.page, "guest-0715");
