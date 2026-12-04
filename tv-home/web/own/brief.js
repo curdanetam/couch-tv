@@ -111,14 +111,15 @@
     var quiet = missing || v.summary === CD.NO_BRIEF;
     var summary = el("div", "color:" + (quiet ? SUB : INK) + ";font-size:28px;line-height:38px;font-weight:450;margin-top:10px;flex:none", v.summary);
     node.appendChild(summary);
-    node.appendChild(el("div", "height:1.5px;background:rgba(255,255,255,0.14);margin:20px 0 14px;flex:none"));
-    var todos = missing ? [] : v.todos;
-    var count = el("div", "display:flex;justify-content:space-between;align-items:baseline;flex:none;margin-bottom:2px;font-size:24px;line-height:30px;font-weight:500;color:" + SUB);
-    count.appendChild(el("span", "", "To-dos"));
-    count.appendChild(el("span", "", missing ? "" : String(todos.length)));
-    node.appendChild(count);
-    if (!todos.length) node.appendChild(el("div", "color:" + SUB + ";font-size:24px;margin-top:10px", missing ? "" : "Nothing open"));
-    else node.appendChild(todoRows(todos));
+    if (!missing) {
+      node.appendChild(el("div", "height:1.5px;background:rgba(255,255,255,0.14);margin:20px 0 14px;flex:none"));
+      var count = el("div", "display:flex;justify-content:space-between;align-items:baseline;flex:none;margin-bottom:2px;font-size:24px;line-height:30px;font-weight:500;color:" + SUB);
+      count.appendChild(el("span", "", "To-dos"));
+      count.appendChild(el("span", "", String(v.todos.length)));
+      node.appendChild(count);
+      if (!v.todos.length) node.appendChild(el("div", "color:" + SUB + ";font-size:24px;margin-top:10px", "Nothing open"));
+      else node.appendChild(todoRows(v.todos));
+    }
     fit(node, summary);
     CD.hug(root_, node, b, HUG_MIN);
   }
