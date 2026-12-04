@@ -1759,26 +1759,26 @@
       root.setAttribute("data-at", String(at));
     });
   };
-  var TILE_ART = ["radial-gradient(120% 90% at 80% 10%,#e7a76b 0%,#7b3f2a 45%,#1d1216 100%)", "radial-gradient(120% 90% at 20% 20%,#6fa2c9 0%,#24425e 50%,#0c1420 100%)",
-    "radial-gradient(120% 90% at 70% 30%,#9db58a 0%,#3c5a3a 48%,#121a12 100%)", "radial-gradient(120% 90% at 30% 15%,#c58bb8 0%,#4f2c5b 50%,#140d18 100%)"];
   function keepTiles(root, list, q, b, env) {
     root.style.padding = "0";
     root.classList.remove("cw-mid");
     root.style.textAlign = "left";
     root.style.alignItems = "flex-start";
-    var W = Math.max(b.w, root.clientWidth), H = Math.max(b.h, root.clientHeight);
-    var labelH = q.label === "" ? 0 : 38, gap = 20, tw = 256, n = clamp(q.shows || 3, 1, Math.min(5, list.length, Math.max(1, Math.floor((W + gap) / (tw + gap))))), th = Math.max(100, H - labelH);
-    var shade = "text-shadow:0 2px 10px rgba(0,0,0,.5)";
+    var W = Math.max(b.w, root.clientWidth);
+    var labelH = q.label === "" ? 0 : 38, gap = 20, tw = 256, n = clamp(q.shows || 3, 1, Math.min(5, list.length, Math.max(1, Math.floor((W + gap) / (tw + gap)))));
+    var shade = "text-shadow:0 2px 14px rgba(0,0,0,.55)", clip = "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;";
     add(root, [labelH ? E("div", "", "font-size:24px;line-height:30px;font-weight:500;color:rgba(255,255,255,.8);margin-bottom:8px;flex:none;text-shadow:0 2px 18px rgba(0,0,0,.42)", [q.label || "Keep watching"]) : null,
-      E("div", "cw-row", "flex:none;align-items:stretch", list.slice(0, n).map(function (s, i) {
-        var t = E("div", "cw-kwtile", "position:relative;flex:none;overflow:hidden;width:" + px(tw) + ";height:" + px(th) + ";border-radius:20px;" + (i ? "margin-left:" + px(gap) + ";" : "") +
-          "background:" + (s.art ? cssImg(s.art) + " center/cover," : "") + TILE_ART[i % TILE_ART.length] + ";box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14),0 16px 40px rgba(0,0,0,.3)", [
-          E("span", "", "position:absolute;left:0;right:0;top:0;height:42%;background:linear-gradient(to bottom,rgba(0,0,0,.6),rgba(0,0,0,0))"),
-          E("span", "", "position:absolute;left:0;right:0;bottom:0;height:64%;background:linear-gradient(to top,rgba(0,0,0,.88) 0%,rgba(0,0,0,.62) 45%,rgba(0,0,0,0) 100%)"),
-          s.app ? E("span", "", "position:absolute;left:18px;top:14px;font-size:23px;color:rgba(255,255,255,.88);" + shade, [appName(s.app, env)]) : null,
-          E("span", "", "position:absolute;left:16px;right:12px;bottom:" + (s.progress ? 28 : 16) + "px;font-size:26px;line-height:30px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" + shade, [s.title]),
-          s.progress ? E("span", "", "position:absolute;left:18px;right:18px;bottom:14px;height:6px;border-radius:3px;background:rgba(255,255,255,.28)", [E("i", "", "display:block;height:100%;border-radius:3px;background:#fff;width:" + Math.round(s.progress * 100) + "%")]) : null]);
-        return stop(t, s.act || "show", s.arg !== undefined ? s.arg : i, s.title);
+      E("div", "cw-row", "flex:none;align-items:flex-start", list.slice(0, n).map(function (s, i) {
+        var icon = !s.art && s.app ? iconUrl(s.app, env, 72) : null;
+        var art = E("div", "cw-kwtile", "position:relative;overflow:hidden;width:" + px(tw) + ";height:124px;border-radius:14px;display:flex;align-items:center;justify-content:center;" +
+          (s.art ? "background:#222 " + cssImg(s.art) + " center/cover no-repeat;" : "background:rgba(14,14,20,.62);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);") +
+          "box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14),0 14px 30px rgba(0,0,0,.32)", [
+          icon ? E("span", "", "display:block;width:72px;height:72px;border-radius:16px;flex:none;background:#222 center/cover;background-image:" + cssImg(icon)) : null,
+          s.progress ? E("span", "", "position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(0,0,0,.45)", [E("i", "", "display:block;height:100%;background:#fff;width:" + Math.round(Math.min(1, s.progress) * 100) + "%")]) : null]);
+        stop(art, s.act || "show", s.arg !== undefined ? s.arg : i, s.title);
+        return E("div", "", "flex:none;width:" + px(tw) + ";display:flex;flex-direction:column;" + (i ? "margin-left:" + px(gap) + ";" : ""), [art,
+          E("div", "", clip + "margin-top:10px;font-size:24px;line-height:28px;font-weight:650;color:#fff;" + shade, [s.title]),
+          s.app ? E("div", "", clip + "margin-top:2px;font-size:22px;line-height:26px;font-weight:500;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;" + shade, [appName(s.app, env)]) : null]);
       }))]);
   }
   R.keeprow = function (root, o, b, env) {
