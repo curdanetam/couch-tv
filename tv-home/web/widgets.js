@@ -1983,7 +1983,8 @@
     return stop(n, "more", "", "All apps");
   }
   function bannerDock(root, list, b, env, more) {
-    var hgt = Math.min(78, b.h), w = Math.round(hgt * 176 / 78), gap = 20, room = Math.max(1, Math.floor((b.w + gap) / (w + gap)) - (more ? 1 : 0));
+    var hgt = Math.min(78, b.h), base = Math.round(hgt * 176 / 78), gap = 32, room = Math.max(1, Math.floor((b.w + gap) / (base + gap)) - (more ? 1 : 0));
+    var count = Math.min(list.length, room) + (more ? 1 : 0), w = Math.min(Math.round(base * 1.4), Math.floor((b.w - (count - 1) * gap) / count));
     root.style.padding = "0";
     var tiles = list.slice(0, room).map(function (p) { return bannerNode(p, w, hgt, env); });
     if (more) tiles.push(bannerMore(w, hgt));

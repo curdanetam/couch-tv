@@ -279,6 +279,18 @@ check("carlos-0715 keep watching and coming up share edges", () => {
 const allApps = await carlos0715.page.evaluate(() => [...document.querySelectorAll(".cw-k-dock .cw-more")].map((n) => n.textContent));
 const gear = await carlos0715.page.evaluate(() => ({ inBar: document.querySelectorAll('.cw-k-quick [data-act="gear"]').length, chip: !!document.querySelector(".cw-gearchip") }));
 check("carlos-0715 settings is a button in the top bar, no floating gear", () => assert.deepStrictEqual(gear, { inBar: 1, chip: false }, JSON.stringify(gear)));
+const dockFit = await carlos0715.page.evaluate(() => {
+  const host = document.querySelector(".cw-k-dock").getBoundingClientRect(), tiles = [...document.querySelectorAll(".cw-k-dock .cw-banner")].map((n) => n.getBoundingClientRect());
+  const gaps = tiles.slice(1).map((t, i) => Math.round(t.left - tiles[i].right));
+  return { left: Math.round(tiles[0].left - host.left), right: Math.round(host.right - tiles[tiles.length - 1].right), gaps: [...new Set(gaps)] };
+});
+check("carlos-0715 dock spans its row with 32px gaps", () => { assert.ok(dockFit.left <= 2 && dockFit.right <= 2, JSON.stringify(dockFit)); assert.deepStrictEqual(dockFit.gaps, [32], JSON.stringify(dockFit)); });
+const clockRoom = await carlos0715.page.evaluate(() => {
+  const c = document.querySelector(".cw-k-glassclock").getBoundingClientRect(), m = document.querySelector(".cw-k-stocks"), mr = m.getBoundingClientRect();
+  const inner = document.querySelector(".cw-k-glassclock");
+  return { ringClear: mr.left - (c.right + 12), fits: inner.scrollWidth <= inner.clientWidth + 1 };
+});
+check("carlos-0715 clock ring stays clear of the markets", () => { assert.ok(clockRoom.ringClear >= 16, JSON.stringify(clockRoom)); assert.ok(clockRoom.fits, "clock digits overflow: " + JSON.stringify(clockRoom)); });
 check("carlos-0715 dock has All apps", () => assert.deepStrictEqual(allApps, ["All apps"], "no All apps tile in the dock: " + JSON.stringify(allApps)));
 const grown = [];
 for (const key of ["ArrowUp", "ArrowUp", "ArrowRight", "ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "ArrowLeft", "ArrowDown", "ArrowDown", "ArrowRight", "ArrowRight"]) {
