@@ -333,6 +333,23 @@
     if (p) { var at = d.wxAt && d.wxAt[placeKey(p)], by = d.wxBy && o && o.id !== undefined ? d.wxBy[o.id] : null; return { w: at || by || null, place: p, picked: true }; }
     return { w: d.weather, place: d.place || {}, picked: false };
   }
+  // the first hour of a day (from a time on, when given) whose rain chance is 50% or more: { at, pop }, or null
+  function rainFrom(hours, day, from) {
+    var pick = null;
+    (hours || []).some(function (x) {
+      var t = new Date(x.time);
+      if (!x || isNaN(t.getTime()) || ymd(t) !== day || (from && t < from) || !(+x.pop >= 50)) return false;
+      pick = { at: t, pop: Math.round(+x.pop) };
+      return true;
+    });
+    return pick;
+  }
+  // "Rain after 3 PM, 60%", or "No rain today" (and the same for tomorrow) when no hour reaches 50%
+  function rainWords(p, when) {
+    if (!p) return "No rain " + when;
+    var h = p.at.getHours();
+    return "Rain after " + (h % 12 || 12) + " " + (h < 12 ? "AM" : "PM") + ", " + p.pop + "%";
+  }
   function weather(env, o) {
     if (env.demo) {
       var hr = now().getHours(); DEMO_WX.is_day = hr >= 6 && hr < 19; demoFull(); demoLabels(env);
@@ -354,6 +371,10 @@
       out.hourly = w.hourly.slice(0, 8).map(function (x, i) { var hd = new Date(x.time); return [hourLabel(hd, i), x.code, Math.round(x.temp), i === 0 ? !out.is_day : nightAt(hd)]; });
       out.hours = w.hourly.slice(0, 24).map(function (x, i) { var hd = new Date(x.time); return { t: hourLabel(hd, i), code: x.code, temp: Math.round(x.temp), pop: x.pop, uv: x.uv, night: i === 0 ? !out.is_day : nightAt(hd) }; });
     }
+    var tmr = ymd(new Date(now().getFullYear(), now().getMonth(), now().getDate() + 1)), tmrDay = (w.daily || []).filter(function (x) { return x && x.date === tmr; })[0];
+    out.rainNow = rainFrom(w.hourly, ymd(now()), new Date(now().getFullYear(), now().getMonth(), now().getDate(), now().getHours()));
+    out.rainNext = rainFrom(w.hourly, tmr, null);
+    out.next = tmrDay ? { hi: rnd(tmrDay.hi), lo: rnd(tmrDay.lo), code: tmrDay.code } : null;
     if (w.daily && w.daily.length) {
       // "Today" is today's date, not simply the first day the forecast holds
       var today = ymd(now()), dname = function (x, i) { return x.date === today || (!x.date && i === 0) ? "Today" : DAYS[new Date(x.date + "T12:00:00").getDay()].slice(0, 3); };
@@ -1413,6 +1434,25 @@
       E("div", "cw-t25 cw-ell", "color:var(--ink);font-weight:600;margin-top:6px", [wxWords(w.code)]),
       q.hilo === false || w.hi === undefined ? null : E("div", "cw-t23", "", [w.ahead ? w.ahead.label + " H:" + w.ahead.hi + "° L:" + w.ahead.lo + "°" : "H:" + w.hi + "° L:" + w.lo + "°"])]);
   };
+  // the top-bar line: "74° Clear · H 84° L 71° · Rain after 3 PM, 60%"; in the evening the same for tomorrow
+  function rainLine(root, b, w, sh, evening) {
+    var nx = w.next || {}, pieces = [];
+    if (evening) {
+      pieces.push(E("div", "cw-t29", "font-weight:640;white-space:nowrap;flex:none", ["Tomorrow"]));
+      if (nx.code !== undefined) pieces.push(ic(wxIcon(nx.code, true), 40, rgba(sh.ink, 1), "solid"));
+      pieces.push(E("div", "cw-t29", "white-space:nowrap;flex:none", [w.next ? "H " + nx.hi + "° L " + nx.lo + "°" : ""]));
+    } else {
+      pieces.push(ic(wxIcon(w.code, w.is_day), 34, rgba(sh.ink, 1), "solid"));
+      pieces.push(E("div", "cw-big", "white-space:nowrap;flex:none;font-size:46px", [w.temp + "°"]));
+      pieces.push(E("div", "", "white-space:nowrap;flex:none;font-size:26px;font-weight:600;color:var(--ink)", [wxWords(w.code)]));
+      pieces.push(E("div", "", "white-space:nowrap;flex:none;font-size:26px", ["H " + w.hi + "° L " + w.lo + "°"]));
+    }
+    pieces.push(E("div", "", "width:2px;height:36px;flex:none;background:rgba(255,255,255,0.3)"));
+    pieces.push(E("div", "", "white-space:nowrap;flex:none;font-size:26px;font-weight:600", [evening ? rainWords(w.rainNext, "tomorrow") : rainWords(w.rainNow, "today")]));
+    var row = E("div", "", "box-sizing:border-box;width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:nowrap;overflow:hidden;padding:0 20px");
+    add(row, pieces);
+    add(root, [row]);
+  }
   R.bigtemp = function (root, o, b, env, sh) {
     var w = weather(env, o);
     if (!w) return noWx(root, b, env, o);
@@ -2986,6 +3026,7 @@
   }
   var DEMO_NEWS = [["Coastal highway upgrade finishes a month early", 1], ["Storm season outlook: a wetter summer than usual", 2], ["Matildas name squad for December friendlies", 3], ["Petrol prices ease ahead of the holidays", 4],
     ["Library extends weekend hours over summer", 5], ["New ferry timetable starts on Monday", 6]];
+  var DEMO_SUMS = ["The new upgrade opens a month before its date, with the coastal stretch done first.", "A wetter summer is likely, with more storms along the coast than usual this year."];
   // a heading typed in a design, unless it names another source than the one shown (a starter's
   // "NRL" over the AFL, "The Guardian" over ABC News): then the real source's own name
   function webName(label, real, all) {
@@ -3009,18 +3050,19 @@
   }
   function newsOf(root, o, b, env) {
     var WW = window.CouchWidgetWeb, q = op(o), feed = WW ? WW.feedOf(feedFor(setting(o, env, "feed"), env)) : "abc", src = WW ? WW.FEEDS[feed].name : "", name = webName(q.label, src, WW ? WW.FEEDS : null) || src || "Headlines";
-    if (env.demo) return { name: name, from: name !== src ? src : "", items: DEMO_NEWS.map(function (x) { return { title: x[0], at: Date.now() - x[1] * 3600000 }; }) };
+    if (env.demo) return { name: name, from: name !== src ? src : "", items: DEMO_NEWS.map(function (x, i) { return { title: x[0], at: Date.now() - x[1] * 3600000, sum: DEMO_SUMS[i] || "" }; }) };
     var rec = webOf(env, "news", feed);
     return webReady(root, b, "info", "news", rec) ? { name: name, from: name !== src ? src : "", items: rec.v || [], stale: !!rec.stale, at: rec.at } : null;
   }
   function agoOf(at) { var WW = window.CouchWidgetWeb; return WW && at ? WW.ago(at, now().getTime()) : ""; }
   // keep: a headline the person asked for (How many headlines): it is never left out, its words get
   // smaller instead, and its time goes first
-  function headline(x, a, first, size, keep) {
+  function headline(x, a, first, size, keep, sums) {
     var ago = x.at ? E("div", "cw-t23", "color:#ff453a;font-weight:700;text-align:" + a, [agoOf(x.at)]) : null;
     if (ago && keep) dropT(ago, 4);
+    var sum = sums && x.sum ? E("div", "cw-t23", WRAP + "font-size:23px;line-height:1.3;margin-top:6px;color:rgba(255,255,255,0.88);text-align:" + a, [x.sum]) : null;
     var el = E("div", "cw-hl", "min-width:0;flex:none;" + (first ? "" : "margin-top:16px"), [ago,
-      fitT(E("div", "", WRAP + "font-size:" + (size || 29) + "px;line-height:1.22;font-weight:640;margin-top:4px;text-align:" + a, [x.title]))]);
+      fitT(E("div", "", WRAP + "font-size:" + (size || 29) + "px;line-height:1.22;font-weight:640;margin-top:4px;text-align:" + a, [x.title])), sum]);
     return keep ? el : dropT(el, first ? 1 : 2);
   }
   // How many headlines: "auto" as many as fit, or 1 or 2, which always show (a design's older 3 or 4 is 2)
@@ -3032,7 +3074,7 @@
     var want = newsWant(o, env), n = want || clamp(Math.floor((b.h - 70) / 110), 1, 5);
     // the number asked for fills the box: each headline as big as its share of the room allows
     var size = want ? clamp(((b.h - 48 - 54) / want - 40) / (3 * 1.22), 25, 40) : 29;
-    webBody(root, a, [webHead("info", N.name, a), N.stale ? line("Not updated lately", 24, "color:var(--sub)", a, 3) : N.from && b.h >= 300 ? line(tl("From {source}", { source: N.from }), 24, "color:var(--sub)", a, 3) : null, E("div", "", "height:14px;flex:none")].concat(N.items.slice(0, n).map(function (x, i) { return headline(x, a, i === 0, size, !!want); })));
+    webBody(root, a, [webHead("info", N.name, a), N.stale ? line("Not updated lately", 24, "color:var(--sub)", a, 3) : N.from && b.h >= 300 ? line(tl("From {source}", { source: N.from }), 24, "color:var(--sub)", a, 3) : null, E("div", "", "height:14px;flex:none")].concat(N.items.slice(0, n).map(function (x, i) { return headline(x, a, i === 0, size, !!want, !!op(o).sums); })));
   };
 
   // Scores: one league's round from ESPN's public scoreboard (widget-web.js), live games first, then
@@ -3400,6 +3442,7 @@
     if (b.w < 300) return R.weather(root, o, b, env, sh);
     var w = weather(env, o);
     if (!w) return noWx(root, b, env, o);
+    if (op(o).rain) return rainLine(root, b, w, sh, window.CouchDay && window.CouchDay.view ? window.CouchDay.view().evening : false);
     // "Show the town name" off: the sky's words lead; "Show the high and low" off: no high
     // under 460 wide there is no room for the sky's words and the high on one line: the icon says the
     // sky, the line says the high
@@ -3859,6 +3902,8 @@
     var z = GROW[o.kind] ? clamp(Math.min(b.w / GROW[o.kind][0], b.h / GROW[o.kind][1]), 1, 3) : 1, bOut = b;
     if (z > 1.05) { b = {}; for (var bk in bOut) if (Object.prototype.hasOwnProperty.call(bOut, bk)) b[bk] = bOut[bk]; b.w = Math.round(bOut.w / z); z = bOut.w / b.w; b.h = Math.floor(bOut.h / z); } else z = 1;
     var sh = shell(o, b, env), root = sh.root, st = o.style || {};
+    var guestView = !!(env.data && env.data.guest), leftOut = op(o).guest === "hide" && guestView || op(o).guest === "only" && !guestView;
+    if (leftOut) { root.style.display = "none"; root.__o = o; return root; }
     // a transform, not CSS zoom: an older TV WebView (Chrome 91, tested on the low end emulator, 28 Nov 2026) measures a
     // zoomed box in its own unzoomed pixels, which put the remote's stops in the wrong place; a transform measures right
     if (z > 1) { root.style.transformOrigin = "0 0"; root.style.webkitTransformOrigin = "0 0"; root.style.transform = root.style.webkitTransform = "scale(" + Math.round(z * 1000) / 1000 + ")"; root.setAttribute("data-zoom", String(z)); }

@@ -364,7 +364,7 @@
     "aircon", "scenes", "controls", "camera", "doorbell", "energy", "sensor", "battery", "pool",
     "bins", "people", "agenda", "note", "list",
     "card", "quote", "word", "news", "sports", "stocks", "commute",
-    "welcome", "quick", "wifi", "guide", "screentime", "ask", "agent", "stack", "tvsettings"];
+    "welcome", "quick", "wifi", "guide", "screentime", "ask", "agent", "stack", "tvsettings", "brief", "dayplan", "fixtures"];
   // which panel each kind has when its style does not say (glass, solid, colour, paper, none)
   var WPANEL = { clock: "none", tallclock: "none", glassclock: "none", flipclock: "none", date: "none", welcome: "none", quote: "none", quick: "none",
     photo: "none", slideshow: "none", mosaic: "none", artframe: "none", memory: "none", keep: "none", keeprow: "none", upnext: "none", picks: "none",
@@ -449,6 +449,8 @@
     // answer and From your AI's last message show, and whether the message names its sender
     mood: function (v) { return SAN.pick(v, ["all", "calm", "go", "home"]); }, lang: function (v) { return SAN.pick(v, ["en", "es", "fr", "it", "de", "ja"]); }, meaning: SAN.b,
     keep: function (v) { return SAN.pick(v, ["always", "hour", "day", "never"]); }, who: SAN.b,
+    // the news headlines' summaries, the weather's rain line, and a widget a person's view leaves out (Guest: "hide")
+    sums: SAN.b, rain: SAN.b, guest: function (v) { return SAN.pick(v, ["hide", "only"]); },
     // share symbols as Yahoo writes them (BHP.AX, ^AXJO, AUDUSD=X, BTC-AUD): never a link or a word
     tickers: function (v) { return SAN.list(v, 6, function (s) { s = typeof s === "string" ? s.trim().toUpperCase() : ""; return /^\^?[A-Z0-9]{1,8}([.=-][A-Z0-9]{1,4})?$/.test(s) ? s : undefined; }); },
     // the commute: when to arrive and the minutes to spare; the places stay on the TV, never here
@@ -460,14 +462,14 @@
   var WOPT = {
     clock: "format ampm seconds date align zone", tallclock: "format align zone", glassclock: "format scene zone", analog: "seconds numbers zone", flipclock: "format zone",
     wordclock: "precise dayline zone", solar: "", worldclock: "label cities format", countdown: "label month day year unit icon rule", date: "show dfmt align place", month: "wstart", timer: "label minutes",
-    weather: "place hilo night degrees", bigtemp: "place degrees", hourly: "place hours degrees", week: "place", rain: "label", uv: "label", sun: "label", moon: "hemi", air: "label scale", surf: "label units wind",
+    weather: "place hilo night degrees rain", bigtemp: "place degrees", hourly: "place hours degrees", week: "place", rain: "label", uv: "label", sun: "label", moon: "hemi", air: "label scale", surf: "label units wind",
     photo: "image fit caption sub", slideshow: "seconds_each caption sub shuffle", mosaic: "count", artframe: "image mat caption sub", memory: "align range ago",
     keep: "", keeprow: "label shows", upnext: "apps sport", picks: "label align",
     app: "apps", folder: "label apps cols names", dock: "apps more", appgrid: "apps cols names", games: "label apps",
     nowplaying: "", soundscape: "sound volume", speakers: "",
     aircon: "entity others", scenes: "label", controls: "label controls cols", camera: "label", doorbell: "", energy: "", sensor: "label", battery: "low",
     bins: "label weekday alt anchor lid_a lid_b bin_a bin_b", people: "names", agenda: "label align days", note: "align byline", list: "label icon align done",
-    card: "label text icon", quote: "text sub mood", word: "lang meaning", news: "feed label align count", sports: "label league team align games", stocks: "label tickers align price", commute: "label arrive_h arrive_m buffer weekdays align",
+    card: "label text icon", quote: "text sub mood", word: "lang meaning", news: "feed label align count sums", sports: "label league team align games", stocks: "label tickers align price", commute: "label arrive_h arrive_m buffer weekdays align",
     welcome: "kicker text sub align source times", quick: "quick align", wifi: "align hidepass", guide: "align", screentime: "align appcount", ask: "label align keep", agent: "label align keep who", stack: "",
     tvsettings: "words"
   };
@@ -557,6 +559,7 @@
   OPT.space = function (v) { return SAN.pick(v, ["snug", "airy"]); };   // "normal" is the default, so it is never kept
   var NO_SPACE = ["stack", "photo", "slideshow", "mosaic", "artframe"];
   WKINDS.forEach(function (k) { if (NO_SPACE.indexOf(k) < 0 && String(WOPT[k] || "").split(" ").indexOf("space") < 0) WOPT[k] = (String(WOPT[k] || "") + " space").trim(); });
+  WKINDS.forEach(function (k) { if (String(WOPT[k] || "").split(" ").indexOf("guest") < 0) WOPT[k] = (String(WOPT[k] || "") + " guest").trim(); });
   function sanWOpts(kind, src) {
     src = obj(src);
     var out = {};

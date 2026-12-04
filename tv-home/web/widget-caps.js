@@ -268,6 +268,15 @@
       sizes: sz(["tile", "wtile", "small", "medium"], [2, 2]) },
 
     // ---------- watching ----------
+    brief: { name: "Muse's brief", status: "setup", what: "Muse's summary and to-dos for today, in the centre of the home", needs: ["The brief service, set up once by the owner, and this TV's own connection to the home"],
+      setup: setup("tv", { android: ["Nothing to set up on this TV: the brief arrives by itself.", "It shows for the person it was written for, never for a guest."], web: ["Nothing to set up on this TV: the brief arrives by itself.", "It shows for the person it was written for, never for a guest."], vidaa: ["Nothing to set up on this TV: the brief arrives by itself.", "It shows for the person it was written for, never for a guest."] }),
+      until: "Hidden for a guest. Until the morning brief arrives it says so.", build: "", ok: "Muse's summary and to-dos, with 'No brief yet today' until the morning brief arrives", platforms: EVERY(), sizes: sz(["tall", "medium", "wide", "large"], [4, 4]) },
+    dayplan: { name: "Today's calendar", status: "works", what: "Today's events with start and end times, and the free time between them", needs: ["Nothing: it shows the events Muse's brief lists for the day"],
+      setup: setup("tv", { android: ["Nothing to set up on this TV: the events arrive with the brief.", "After the last event, tomorrow's list shows instead."], web: ["Nothing to set up on this TV: the events arrive with the brief.", "After the last event, tomorrow's list shows instead."], vidaa: ["Nothing to set up on this TV: the events arrive with the brief.", "After the last event, tomorrow's list shows instead."] }),
+      until: "Hidden for a guest. Tomorrow's events show from the last event of the day.", build: "", ok: "Each event's start and end time, the free time between events, and how many more there are", platforms: EVERY(), sizes: sz(["tall", "medium", "large"], [4, 4]) },
+    fixtures: { name: "Coming up", status: "works", what: "Real Madrid's next match first, then up to two big games today, with crests, kick-off time and channel", needs: ["The internet: the TV reads public scores itself"],
+      setup: setup("tv", { android: ["Nothing to set up on this TV: the fixtures load by themselves.", "Real Madrid's card goes live while they play."], web: ["Nothing to set up on this TV: the fixtures load by themselves.", "Real Madrid's card goes live while they play."], vidaa: ["Nothing to set up on this TV: the fixtures load by themselves.", "Real Madrid's card goes live while they play."] }),
+      until: "Shows tomorrow's matches in the evening. Needs the internet.", build: "", ok: "Cards with crests, kick-off time, competition and channel, and the live score while a game is on", platforms: EVERY(), sizes: sz(["medium", "wide", "large"], [4, 2]) },
     keep: { name: "Keep watching", status: "setup", what: "The show you were watching (or the person picked for it), ready to carry on", needs: [WATCH_NEED],
       setup: setup("tv", WATCH), until: "\"Nothing to keep watching yet\": shows you start on this TV appear here", build: "",
       ok: "Opens Keep watching: every show on the go, each with Resume", platforms: plat("setup", "computer:partial", "computer", { web: "Only shows started from Couch TV's home.", vidaa: "Only with a home computer: the website home cannot." }), sizes: sz(["tile", "wtile", "small", "medium"], [2, 2]) },
@@ -597,7 +606,8 @@
     // the weather widgets (WIDGET-SETTINGS-SPEC.md section 2, Weather): each one's own place, read for
     // that place alone (app.js airAndSurf), and its own units
     weather: [WX_TOWN("the weather"), st("place", "Show the town name", "toggle", true, "Turn off to show only the weather. A tile names only a place picked for it.", "design", ALL, true),
-      st("hilo", "Show the high and low", "toggle", true, "Turn off to show only the temperature and the sky. A tile shows only those already.", "design", ALL, true), DEGREES()],
+      st("hilo", "Show the high and low", "toggle", true, "Turn off to show only the temperature and the sky. A tile shows only those already.", "design", ALL, true),
+      st("rain", "Show the rain line", "toggle", false, "On a tile across the top: the first hour of rain today (tomorrow in the evening), when the chance is 50% or more.", "design", ALL, true), DEGREES()],
     bigtemp: [WX_TOWN("the temperature"), st("place", "Show the town name", "toggle", true, "Turn off to show only the temperature. A tile names only a place picked for it.", "design", ALL, true), DEGREES()],
     hourly: [WX_TOWN("the forecast"), st("hours", "How many hours", "choice", "auto", "A small widget shows only as many as fit.", "design", ALL, true,
       { options: [["auto", "As many as fit"], [4, "4"], [6, "6"], [8, "8"]] }), DEGREES()],
@@ -640,7 +650,8 @@
     battery: [st("low", "Red below", "number", 20, "A charge under this shows in red, so you know to charge it.", "design", ALL, true, { min: 5, max: 50, step: 5 })],
     news: [st("feed", "News source", "choice", "auto", "Where the headlines come from. Best for your country picks ABC News in Australia, BBC World in the UK and RNZ in New Zealand.", "design", ALL, true,
       { options: FEED_OPTS }),
-      st("count", "How many headlines", "choice", "auto", "As many as fit shows more on a bigger widget. 1 or 2 always show, their words sized to fit, except on a widget one row tall, which has room for one.", "design", ALL, true, { options: [["auto", "As many as fit"], [1, "1"], [2, "2"]] })],
+      st("count", "How many headlines", "choice", "auto", "As many as fit shows more on a bigger widget. 1 or 2 always show, their words sized to fit, except on a widget one row tall, which has room for one.", "design", ALL, true, { options: [["auto", "As many as fit"], [1, "1"], [2, "2"]] }),
+      st("sums", "Show summaries", "toggle", false, "A short line under each headline, from the story's own summary. Two headlines show best.", "design", ALL, true)],
     sports: [
       st("league", "Competition", "choice", "nrl", "Which games show here.", "design", ALL, true, { options: LEAGUE_OPTS }),
       st("team", "Your team", "team", "", "Pick from the competition's teams. Cricket has no list: type the team's name and Couch TV checks it against the games it can see.", "design", ALL, true, { league: "league" }),

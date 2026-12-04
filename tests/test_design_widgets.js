@@ -177,7 +177,8 @@ ok(/parseFromString\(src, "image\/svg\+xml"\)/.test(wsrc) && /T\.svg\(style, nam
 const kinds = CD.wkinds().filter((k) => k !== "stack");
 // Ask AI and From your AI are drawn by ask.js, which hands widgets.js its renderers (CouchWidgets.define)
 const asrc = fs.readFileSync(path.join(web, "ask.js"), "utf8");
-kinds.forEach((k) => ok(new RegExp("\\bR\\." + k + " = function").test(wsrc) || new RegExp("CW\\.define\\(\"" + k + "\", ").test(asrc), "a renderer for " + k));
+const ownSrc = fs.readdirSync(path.join(web, "own")).filter((f) => /\.js$/.test(f)).map((f) => fs.readFileSync(path.join(web, "own", f), "utf8")).join("\n");
+kinds.forEach((k) => ok(new RegExp("\\bR\\." + k + " = function").test(wsrc) || asrc.indexOf("CW.define(\"" + k + "\", ") >= 0 || ownSrc.indexOf("CouchWidgets.define(\"" + k + "\", ") >= 0, "a renderer for " + k));
 ok(/getAttribute\("data-empty"\)/.test(wsrc) && /function empty\(/.test(wsrc), "widgets with nothing to show say so in their own box");
 
 console.log("OK: " + n + " checks");

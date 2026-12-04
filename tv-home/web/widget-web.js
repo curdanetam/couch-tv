@@ -54,6 +54,12 @@
     var m = new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + tag + ">", "i").exec(block);
     return m ? plain(m[1]) : "";
   }
+  // a story's own summary (RSS description, Atom summary) cut to about 120 characters on a word, "" when none
+  function summaryOf(text) {
+    var s = plain(text);
+    if (s.length <= 120) return s;
+    return s.slice(0, 119).replace(/\s+\S*$/, "").replace(/[\s,;:.-]+$/, "") + "...";
+  }
   // RSS 2.0 <item> and Atom <entry>: the headline and when it was published (ms, or 0 when unknown),
   // newest first (headlines with no time keep their place after those with one)
   function parseRss(text, max) {
@@ -66,10 +72,11 @@
       seen[title.toLowerCase()] = 1;
       var when = tagText(block, "pubDate") || tagText(block, "dc:date") || tagText(block, "updated") || tagText(block, "published");
       var at = when ? Date.parse(when) : NaN;
-      out.push({ title: title.length > 160 ? title.slice(0, 157).replace(/\s+\S*$/, "") + "..." : title, at: isFinite(at) ? at : 0, i: out.length });
+      var sum = summaryOf(tagText(block, "description") || tagText(block, "summary"));
+      out.push({ title: title.length > 160 ? title.slice(0, 157).replace(/\s+\S*$/, "") + "..." : title, at: isFinite(at) ? at : 0, sum: sum, i: out.length });
     }
     out.sort(function (a, b) { return (b.at || 0) - (a.at || 0) || a.i - b.i; });
-    return out.slice(0, max).map(function (x) { return { title: x.title, at: x.at }; });
+    return out.slice(0, max).map(function (x) { return { title: x.title, at: x.at, sum: x.sum }; });
   }
   // "12 min", "3 h", "Yesterday": how long ago, plain
   function ago(at, now) {
@@ -250,8 +257,9 @@
   // AUDUSD=X, BTC-AUD.
   var SYMBOL = /^\^?[A-Z0-9]{1,8}([.=-][A-Z0-9]{1,4})?$/;
   var TICKERS_DEFAULT = ["^AXJO", "AUDUSD=X", "BTC-AUD"];
+  var POINT_MOVES = ["^TNX"];
   var TICKER_NAMES = { "^AXJO": "ASX 200", "^AORD": "All Ords", "AUDUSD=X": "AUD/USD", "AUDNZD=X": "AUD/NZD", "AUDEUR=X": "AUD/EUR", "AUDGBP=X": "AUD/GBP", "AUDJPY=X": "AUD/JPY",
-    "BTC-AUD": "Bitcoin", "ETH-AUD": "Ether", "^GSPC": "S&P 500", "^IXIC": "Nasdaq", "^DJI": "Dow Jones", "^FTSE": "FTSE 100", "^NZ50": "NZX 50", "^N225": "Nikkei", "GC=F": "Gold", "CL=F": "Oil" };
+    "BTC-AUD": "Bitcoin", "ETH-AUD": "Ether", "^GSPC": "S&P 500", "^TNX": "US 10-yr", "COP=X": "USD/COP", "^IXIC": "Nasdaq", "^DJI": "Dow Jones", "^FTSE": "FTSE 100", "^NZ50": "NZX 50", "^N225": "Nikkei", "GC=F": "Gold", "CL=F": "Oil" };
   function tickersOf(list) {
     var out = [];
     (Object.prototype.toString.call(list) === "[object Array]" ? list : []).forEach(function (s) {
@@ -281,7 +289,8 @@
       out[sym] = { symbol: sym, name: TICKER_NAMES[sym] || company(m.shortName || m.longName || "") || sym.replace(/\.AX$/, ""),
         kind: type === "CURRENCY" ? "fx" : type === "INDEX" ? "index" : type === "CRYPTOCURRENCY" ? "crypto" : "share",
         currency: /^[A-Z]{3}$/.test(m.currency || "") ? m.currency : "", price: price, prev: prev,
-        change: prev ? Math.round((price - prev) / prev * 10000) / 100 : null, points: closes, at: num(m.regularMarketTime) ? m.regularMarketTime * 1000 : 0 };
+        change: prev ? Math.round((price - prev) / prev * 10000) / 100 : null, delta: prev !== null ? Math.round((price - prev) * 1000) / 1000 : null,
+        unit: POINT_MOVES.indexOf(sym) >= 0 ? "pt" : "", points: closes, at: num(m.regularMarketTime) ? m.regularMarketTime * 1000 : 0 };
     });
     return { quotes: out };
   }
@@ -295,7 +304,7 @@
     var sign = q.currency === "AUD" || !q.currency ? "$" : q.currency === "USD" ? "US$" : q.currency + " ";
     return sign + thousands(p, p >= 1000 ? 0 : 2);
   }
-  function change(q) { return q && q.change !== null && q.change !== undefined ? (q.change > 0 ? "+" : q.change < 0 ? "-" : "") + Math.abs(q.change).toFixed(Math.abs(q.change) < 10 ? 2 : 1) + "%" : ""; }
+  function change(q) { if (q && q.unit === "pt" && q.delta !== null && q.delta !== undefined) return (q.delta > 0 ? "+" : q.delta < 0 ? "-" : "") + Math.abs(q.delta).toFixed(2) + " pt"; return q && q.change !== null && q.change !== undefined ? (q.change > 0 ? "+" : q.change < 0 ? "-" : "") + Math.abs(q.change).toFixed(Math.abs(q.change) < 10 ? 2 : 1) + "%" : ""; }
 
   // ---------------- the commute: OSRM's public route server (free, no key, open to web pages) ----------------
   // The usual drive by road, from OpenStreetMap: no live traffic (traffic needs a paid map service).
@@ -523,7 +532,7 @@
 
   var API = {
     FEEDS: FEEDS, FEED_DEFAULT: FEED_DEFAULT, SOURCES: SOURCES,
-    feedOf: feedOf, plain: plain, parseRss: parseRss, ago: ago,
+    feedOf: feedOf, plain: plain, summaryOf: summaryOf, parseRss: parseRss, ago: ago,
     LEAGUES: LEAGUES, LEAGUE_DEFAULT: LEAGUE_DEFAULT, leagueOf: leagueOf, parseScores: parseScores, scoreOrder: scoreOrder, kickoff: kickoff,
     parseTeams: parseTeams, teamList: teamList, isTeam: isTeam, teamOf: teamOf, seasonOf: seasonOf, scoreFilter: scoreFilter,
     SYMBOL: SYMBOL, TICKERS_DEFAULT: TICKERS_DEFAULT, TICKER_NAMES: TICKER_NAMES, tickersOf: tickersOf, parseSpark: parseSpark, price: price, change: change,

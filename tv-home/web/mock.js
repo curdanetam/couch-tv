@@ -5,6 +5,7 @@
 //
 // Presets for previews, all optional (see docs/CONFIG.md for what each setting means):
 //   people=0..8         that many sample people (default: Person 1 and Person 2)
+//   guest=1             Person 1 and a Guest (guest: true), for the guest view of the home
 //   quick=sleep,look    tvs[].quick, in order (sleep, picture, look, soundscape, input)
 //   soundscape=rain     home.soundscape: the sound its button starts with (rain, fire, waves, brown)
 //   picture=1           this TV has a picture mode switch (Calibrated and Dynamic)
@@ -102,6 +103,7 @@
       return { id: name.toLowerCase(), name: name };
     });
   }
+  if (arg("guest") !== null) cfg.people = [{ id: "person1", name: "Person 1" }, { id: "guest", name: "Guest", guest: true }];
   if (arg("quick") !== null) cfg.tvs[0].quick = arg("quick").split(",").filter(Boolean);
   if (arg("banners")) cfg.home.dock_banners = true;
   if (arg("kwstyle")) cfg.home.keep_watching_style = arg("kwstyle");   // home.keep_watching_style: card or poster (#192)
